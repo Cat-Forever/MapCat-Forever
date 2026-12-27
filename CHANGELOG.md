@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Open the map with both bumpers and the left face button in or out of combat. The shortcut follows the native shortcut bar and does not change permanent bindings.
+- Changes to the shortcut option made during combat apply after combat ends. `/mapcat status` reports binding availability and blocked actions.
+
 ## 0.4.1 · Beta
 
 - Keep R3 recentering, map movement, quest previews, cursor readouts and pin details active in the built-in gamepad map during combat. Ignore unavailable position data instead of guessing.

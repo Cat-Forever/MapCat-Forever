@@ -147,6 +147,7 @@ local shortcutLabel = T('使用 LB + RB + X 打开地图', 'Open the map with LB
 local function applyShortcut(value)
     M.db.shortcut = value == true
     M.RefreshShortcut()
+    if M.Locked() then say(T('快捷键更改将在脱战后生效。','Shortcut changes apply after combat.')) end
     if OpenMapAPI and OpenMapAPI.RefreshMenuToggles then OpenMapAPI.RefreshMenuToggles() end
 end
 local function registerSettings()
@@ -157,8 +158,8 @@ local function registerSettings()
     shortcutSetting = Settings.RegisterProxySetting(category, 'MAPCAT_MAP_SHORTCUT',
         Settings.VarType.Boolean, shortcutLabel, true, function() return M.db.shortcut end, applyShortcut)
     Settings.CreateCheckbox(category, shortcutSetting, T(
-        '非战斗时，双肩键 + 左侧面键打开地图（PS：L1 + R1 + □，任天堂：L + R + Y）。取消勾选保留原按键，其他地图功能不受影响。',
-        'Outside combat, use both bumpers and the left face button (PS: L1 + R1 + Square; Nintendo: L + R + Y). Uncheck to keep the native binding. Other map features stay on.'))
+        '双肩键 + 左侧面键打开地图（PS：L1 + R1 + □，任天堂：L + R + Y）。支持战斗中开图。取消勾选保留原按键，战斗中更改将在脱战后生效。',
+        'Both bumpers + left face button (PS: L1 + R1 + Square; Nintendo: L + R + Y). Works in combat. Uncheck to keep the native binding. Changes made in combat apply after combat.'))
     Settings.RegisterAddOnCategory(category)
 end
 local function set(key, value)
@@ -192,7 +193,7 @@ local function status()
     local kind, _, mod = M.MapMode()
     local view = ({native=T('原生分区', 'Native zone'), pad=M.atlas and T('MapCat 内置全局', 'MapCat built-in world map') or T('OpenMap 手柄', 'OpenMap gamepad'), stitched=T('OpenMap 拼接', 'OpenMap stitched')})[kind]
     if not M.map or not M.map:IsVisible() then view = T('未打开', 'Closed') end
-    say('0.4.1  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
+    say('0.4.2  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
         T('   单列 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..flag(M.db.preview)..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
     for _, line in ipairs(M.AtlasStatus(kind, mod)) do say(line) end
     say(T('双肩键 + 左侧面键：', 'Bumpers + left face button: ')..M.ShortcutStatus())
@@ -229,7 +230,7 @@ SlashCmdList.MAPCAT = function(text)
         return
     elseif cmd ~= 'status' then
         say(T('/mapcat shortcut on 或 off · 开关地图快捷键', '/mapcat shortcut on or off: toggle the map shortcut'))
-        if M.db.shortcut then say(T('LB + RB + X / L1 + R1 + □ 打开地图（非战斗）', 'LB + RB + X / L1 + R1 + Square: open map outside combat')) end
+        if M.db.shortcut then say(T('LB + RB + X / L1 + R1 + □ 打开地图（含战斗）', 'LB + RB + X / L1 + R1 + Square: open map (including combat)')) end
         say(T('右摇杆或 ↑↓ 选择任务   ← 地图   → 任务栏   左摇杆移动   地图上右摇杆缩放   R3 定位自己', 'Right stick or Up/Down: quests   Left: map   Right: quests   Left stick: pan   Right stick: zoom   R3: recenter'))
         say(T('任务详情：↑↓ 查看奖励   → 试穿装备   右摇杆滚动正文   B 返回原任务', 'Details: Up/Down: rewards   Right: try on gear   Right stick: scroll text   B: return to the same quest'))
         say(T('/mapcat stick 切换摇杆逐行导航 · world 退到全球视图 · diag 查看图层诊断', '/mapcat stick: toggle row navigation · world: zoom out · diag: layer details'))

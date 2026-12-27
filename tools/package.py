@@ -41,7 +41,7 @@ def media_files(review):
 
 def build(review=False):
     toc = local_file('MapCat.toc').read_text(encoding='utf-8-sig')
-    version = re.search(r'^## Version: (\d+(?:\.\d+)+)$', toc, re.M)[1]
+    version = re.search(r'^## Version: (\d+(?:\.\d+)+(?:-test\d+)?)$', toc, re.M)[1]
     entries = {'MapCat.toc', 'MapCat.tga', 'README.md', 'Atlas/LICENSE.txt', NOTICE, SOURCES}
     lines = []
     for line in toc.splitlines():
