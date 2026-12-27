@@ -19,10 +19,11 @@ function M.IsLocalMap(id)
     if not idOK(id) or id==947 or id==1414 or id==1415 then return false end
     if id == lastLocal then return true end
     local info = C_Map.GetMapInfo(id)
-    if not info or not info.name or info.name == '' then return false end
+    if (issecretvalue and issecretvalue(info)) or not info or (issecretvalue and issecretvalue(info.name))
+            or not info.name or info.name == '' then return false end
     local t = info.mapType
     local types = Enum and Enum.UIMapType
-    if not t or not types or not (t==types.Zone or t==types.Micro or t==types.Dungeon) then return false end
+    if (issecretvalue and issecretvalue(t)) or not t or not types or not (t==types.Zone or t==types.Micro or t==types.Dungeon) then return false end
     lastLocal = id
     return true
 end
@@ -141,9 +142,9 @@ end
 function M.CursorHUD(v)
     local id, x, y, px, py = M.CursorPoint(v)
     local hint
-    if id and v.kind ~= 'native' and not M.Locked() then
+    if id and v.kind ~= 'native' then
         local ok, label = pcall(hoveredLabel, v, px, py)
-        if ok then hint = label end
+        if ok and not (issecretvalue and issecretvalue(label)) then hint = label end
     end
     M.DrawCursor(id, x, y, px, py, hint)
 end
@@ -151,7 +152,7 @@ end
 local function nativePOI(quest, id)
     if not (idOK(id) and C_QuestLog and C_QuestLog.GetQuestsOnMap) then return end
     for _, p in ipairs(C_QuestLog.GetQuestsOnMap(id) or {}) do
-        if p.questID == quest and not p.isMapIndicatorQuest and inside(p.x, p.y) then return p.x, p.y end
+        if idOK(p.questID) and p.questID == quest and not p.isMapIndicatorQuest and inside(p.x, p.y) then return p.x, p.y end
     end
 end
 
@@ -173,7 +174,7 @@ function M.FindQuest(v, quest)
 end
 
 function M.GlideToQuest(v, p)
-    if v.kind == 'native' or M.Locked() then return end
+    if not M.CanPan(v.kind) then return end
     local mod = v.mod
     local z = v.zoom
     if mod and mod.FitZoom then
@@ -190,5 +191,6 @@ end
 -- Levels belong to the native area heading and the dungeon icon, not the coordinate strip.
 function M.ZoneName(id)
     local info = C_Map.GetMapInfo(id)
+    if issecretvalue and (issecretvalue(info) or (info and issecretvalue(info.name))) then return '' end
     return info and info.name or ''
 end

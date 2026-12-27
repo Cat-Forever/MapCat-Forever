@@ -1,4 +1,4 @@
-# MapCat 0.4.0 · 魔兽世界：无限
+# MapCat 0.4.1 · 魔兽世界：无限
 
 适用于 1.60.1（Interface 16001）的原生手柄模式。保留原生世界地图窗口、任务栏、搜索框、任务详情和按键提示。
 
@@ -17,7 +17,7 @@
 - 按 **←** 从任务栏或详情进入地图。左摇杆移动原生光标，靠边平移；右摇杆上下缩放。坐标条只显示区域名和 X/Y 百分比。等级保留在地图上方的区域名和副本图标处。即使光标静止，缩放和拖动也会重新换算。悬停在可识别的飞行点、副本入口、船只或飞艇上可显示额外提示。
 - **→** 返回原生任务栏；全屏时先按 **↑** 恢复窗口。A、X、B、按下左摇杆等操作仍由原生界面和当前地图引擎处理。坐标条不会自己落针。
 
-- **按下右摇杆 R3** 在地图导航时将玩家移到视图中央，保持当前缩放，不改变路标或任务追踪。提示位于原生底部操作栏内。在任务栏、菜单、副本楼层和战斗中不接管 R3。也可输入 `/mapcat center`。
+- **按下右摇杆 R3** 在地图导航时将玩家移到视图中央，保持当前缩放，不改变路标或任务追踪。提示位于原生底部操作栏内。内置地图在战斗中也能回中；角色位置不可读时保持原视图。在任务栏、菜单和副本楼层不接管 R3。也可输入 `/mapcat center`。
 - 未定位到具体区域时不显示光标坐标，不用艾泽拉斯或大陆百分比代替。即使关掉坐标提示，R3 仍可定位。
 - 飞行点沿用 OpenMap 0.8.19.2.1 的原版判断。绿色表示已学，灰色表示未学。和飞行管理员交谈，打开航线图就会更新本角色的记录；手柄和鼠标使用同一个 `TAXIMAP_OPENED` 事件，不需要实际起飞。世界地图打开后，`/mapcat status` 可查看已学和未学数量。
 - 从 0.3.8 或更早版本升级时，需要重新同步飞行记录。有已学记录后以本角色的航线图记录为准，没有记录时才使用原版的地图查询结果。建议分别在两个大陆打开一次航线图；尚未同步的点也可能显示为灰色。
@@ -37,22 +37,22 @@
 
 ## 兼容说明
 
-0.4.0 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
+0.4.1 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
 
 **兼容模式**：OpenMap 只是可选加载顺序，不是运行依赖。若同时启用，MapCat 让出绘图控制权，避免地图重复渲染。要使用内置地图，只启用 MapCat 即可；Questie 可选。
 
-战斗限制期间不改写原生导航关系或自动移动任务预览。独立副本楼层图和入口选择框打开时，暂时隐藏世界地图坐标，避免显示底图位置。
+战斗中，内置地图保留缩放、平移、R3 回中、可定位任务的预览、光标坐标与图层提示。列表高亮及非受保护控件的奖励排版继续更新。战斗期间不改写原生焦点、跳转和滚动目标，选中任务后再由地图跟随；脱战后恢复导航增强。双肩快捷键与试穿仍限非战斗使用。独立副本楼层图和入口选择框打开时，暂时隐藏世界地图坐标，避免显示底图位置。
 
 MapCat 使用自己的 `MapCatDB`、`MapCatAtlasDB` 和 `MapCatAtlasCharDB`，运行时不修改原 OpenMap 的存档。内置飞行点模块不读取其他插件的存档，也不需要角色名或服务器名。飞行点按原版方式以节点名称记录在 `MapCatAtlasCharDB.worldmap.padFlightsKnown` 中。内置地图使用 OpenMap contributors 的 MIT 代码和数据（见 `Atlas/LICENSE.txt`，本机版本汉化：夜月），移植时隔离了命名空间与存档，单独启动手柄渲染，未集成外部启动器、分享或设置窗口。
 
 ## English
 
-MapCat 0.4.0 is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
+MapCat 0.4.1 is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
 
 - Hold both bumpers and press the left face button outside combat to open the map. Disable **Open the map with LB + RB + X** under **Options → AddOns → MapCat** or use `/mapcat shortcut off` to keep the native action. Use `/mapcat shortcut on` to restore it.
 - Move through quests with D-pad up/down or the right stick. Pause to preview a quest without changing your waypoint. B returns to the same row. In details, the right stick scrolls the text; D-pad up/down inspects item rewards and right tries on compatible gear.
 - D-pad left focuses the map. Pan with the left stick, zoom with the right stick, and press R3 to recenter. D-pad right returns to quests. Zoom in for entrances, flight points, ports and zeppelins. Open a flight master's map on each continent to refresh the current character's learned routes; no flight is required.
-- Type `/mapcat` for help, `/mapcat status` for layer counts, `/mapcat diag` for troubleshooting. Some controls pause during combat. The add-on never ships player records.
+- Type `/mapcat` for help, `/mapcat status` for layer counts, `/mapcat diag` for troubleshooting. In combat the built-in map keeps zoom, pan, R3 recentering, quest previews, coordinates, pins, highlights and unprotected reward layout. Previews require a known location. The shortcut, dressing room and protected changes to navigation wait until out of combat. The add-on never ships player records.
 
 ## 项目与鸣谢
 

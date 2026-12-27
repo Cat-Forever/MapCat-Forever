@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 · Beta
+
+- Keep R3 recentering, map movement, quest previews, cursor readouts and pin details active in the built-in gamepad map during combat. Ignore unavailable position data instead of guessing.
+- Observe native quest movement without changing navigation targets in combat. Keep quest highlights and single-column reward visuals on unprotected frames; restore navigation after combat.
+- The double-bumper shortcut and dressing room remain out of combat only.
+
 ## 0.4.0 · Beta
 
 - Standalone packaged builds now use MapCat's own textures and live client zone layers. No OpenMap installation required. The default full build includes hand-painted maps for eight dungeons, the ocean chart and eleven terrain fills by Santiago Reyes.

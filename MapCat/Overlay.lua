@@ -109,12 +109,9 @@ function M.DrawCursor(id, x, y, px, py, hint)
 end
 
 local highlight
-function M.Highlight(scroll, row)
-    if not row or row == scroll.SearchBox then
-        if highlight then highlight:Hide() end
-        return
-    end
-    if not highlight then
+-- Allocate the rail when the map attaches, before the first combat opening.
+function M.PrepareHighlight(scroll)
+    if not highlight and scroll and scroll.Contents then
         -- This is part of the scroll child, so the rail clips and scrolls with it.
         highlight = CreateFrame('Frame', nil, scroll.Contents)
         highlight:EnableMouse(false)
@@ -123,7 +120,16 @@ function M.Highlight(scroll, row)
         rule(highlight, 'LEFT', 1, .80, .34, 1, 3)
         rule(highlight, 'TOP', .98, .78, .38, .62)
         rule(highlight, 'BOTTOM', .98, .78, .38, .62)
+        highlight:Hide()
     end
+end
+function M.Highlight(scroll, row)
+    if not row or row == scroll.SearchBox then
+        if highlight then highlight:Hide() end
+        return
+    end
+    if not highlight then M.PrepareHighlight(scroll) end
+    if not M.CanArrange(highlight) then return end
     highlight:ClearAllPoints()
     local left = (scroll.Contents:GetLeft() or 0) - (row:GetLeft() or 0) + 2
     highlight:SetPoint('TOPLEFT', row, 'TOPLEFT', left, 0)

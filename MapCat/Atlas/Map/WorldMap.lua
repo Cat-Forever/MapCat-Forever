@@ -582,12 +582,12 @@ local function PadStickTilt()
 		return nil
 	end
 	local ok, state = pcall(C_GamePad.GetDeviceMappedState)
-	if not ok or type(state) ~= "table" then return nil end
+	if not ok or ns.Safe.IsSecret(state) or type(state) ~= "table" then return nil end
 	local count, sticks = ns.Safe.Value(state.stickCount), ns.Safe.Value(state.sticks)
 	if type(count) ~= "number" or type(sticks) ~= "table" then return nil end
 	for i = 1, count do
 		if C_GamePad.StickIndexToConfigName(i - 1) == "Camera" then   -- (0 based; Blizzard's right stick)
-			local stick = sticks[i]
+			local stick = ns.Safe.Value(sticks[i])
 			local y = type(stick) == "table" and ns.Safe.Value(stick.y)
 			if type(y) ~= "number" then return nil end
 			if math.abs(y) < PAD_DEAD then return 0 end

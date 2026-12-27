@@ -141,7 +141,7 @@ local function Cursor()
 	if not (soft and soft:IsShown()) then return end
 	if map.IsCanvasGamepadFocus and not map:IsCanvasGamepadFocus() then return end
 	local l, b, w, h = soft:GetRect()
-	if not l then return end
+	if not ns.Safe.Finite(l, b, w, h) then return end
 	local es = soft:GetEffectiveScale()
 	return (l + w / 2) * es, (b + h / 2) * es
 end
@@ -827,8 +827,8 @@ local function OnUpdate(_, elapsed)
 	local stick = x and mod.PadStickTilt and mod.PadStickTilt() or nil
 	-- MapCat: use the native zoom axis on controllers that do not report a Camera stick.
 	if x and not stick then
-		local rate = tonumber(sc.gamepadZoomSpeed) or 1
-		stick = Clamp((tonumber(sc.gamepadZoom) or 0) / math.max(.01, rate), -1, 1)
+		local rate = tonumber(ns.Safe.Value(sc.gamepadZoomSpeed)) or 1
+		stick = Clamp((tonumber(ns.Safe.Value(sc.gamepadZoom)) or 0) / math.max(.01, rate), -1, 1)
 	end
 	stick = stick or 0
 	-- over one of OpenMap's windows (its menu, a dungeon's map): the right stick is its mouse wheel
@@ -853,8 +853,8 @@ local function OnUpdate(_, elapsed)
 		ZoomAbout(sx, sy, zoom * math.exp(tilt * PAD_ZOOM_RATE * elapsed))
 	end
 	-- the cursor at the view's edge: Blizzard's pan speed for its map (view px a second), ours too
-	local speed = x and not centering and not dungeon and not overWindow and sc.gamepadScrollSpeed
-	local sxs, sys = speed and tonumber(speed.X) or 0, speed and tonumber(speed.Y) or 0
+	local speed = x and not centering and not dungeon and not overWindow and ns.Safe.Value(sc.gamepadScrollSpeed)
+	local sxs, sys = speed and tonumber(ns.Safe.Value(speed.X)) or 0, speed and tonumber(ns.Safe.Value(speed.Y)) or 0
 	if sxs ~= 0 or sys ~= 0 then
 		glide = nil
 		local W, H = S.Size()

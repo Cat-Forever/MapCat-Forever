@@ -8,11 +8,11 @@ local function readButton()
     if not C_GamePad or not C_GamePad.GetDeviceMappedState or not C_GamePad.ButtonBindingToIndex then return end
     if not index then
         local ok, i = pcall(C_GamePad.ButtonBindingToIndex, r3)
-        if not ok or type(i) ~= 'number' or i < 0 then return end
+        if not ok or (issecretvalue and issecretvalue(i)) or type(i) ~= 'number' or i < 0 then return end
         index = i+1 -- binding API is zero based; mapped button table is one based
     end
     local ok, state = pcall(C_GamePad.GetDeviceMappedState)
-    if not ok or type(state) ~= 'table' then return end
+    if not ok or (issecretvalue and issecretvalue(state)) or type(state) ~= 'table' then return end
     local buttons = state.buttons
     if (issecretvalue and issecretvalue(buttons)) or type(buttons) ~= 'table' then return end
     local down = buttons[index]
@@ -26,6 +26,7 @@ end
 local function makeHint(id,padKey,label,afterKey)
     local current, prompt, active
     local function position(legend, enabled)
+        if not M.CanArrange(legend) or not M.CanArrange(legend.promptContainerFrame) then return end
         local arrange = InputPromptLegends.InputPromptLegendMixin.ApplyDefaultPromptPositioning
         if not enabled then return arrange(legend) end
         local order, frames = {}, {}
@@ -63,10 +64,10 @@ local function makeHint(id,padKey,label,afterKey)
         if not active then return end
         active = false
         prompt:Hide()
-        if not M.Locked() then pcall(position,current,false) end
+        pcall(position,current,false)
     end
     local function refreshHint(legend)
-        if active and current==legend and not M.Locked() then
+        if active and current==legend then
             local ok = pcall(position,legend,true)
             if not ok then removeHint() end
         end
@@ -77,6 +78,7 @@ local function makeHint(id,padKey,label,afterKey)
         if not (legend and legend:IsVisible() and legend.promptContainerFrame
                 and legend.promptFrames and legend.promptFramesAddOrder and legend.ApplyDefaultPromptPositioning
                 and mix and mix.ApplyDefaultPromptPositioning) then removeHint(); return end
+        if not M.CanArrange(legend) or not M.CanArrange(legend.promptContainerFrame) then return end
         if current ~= legend then
             removeHint()
             local f = CreateFrame('Frame',nil,nil,'InputPromptOneIconWithTextTemplate')
@@ -110,7 +112,7 @@ function M.ResetCenter()
 end
 
 function M.CenterPlayer(v)
-    if not v or v.kind == 'native' or M.Locked() then return false end
+    if not v or not M.CanPan(v.kind) then return false end
     local provider = M.atlas or _G.OpenMap
     local safe = provider and provider.Safe
     if not (safe and safe.PlayerPos and safe.Finite and v.api and v.api.WorldFromMap) then return false end
@@ -129,7 +131,8 @@ function M.CenterPlayer(v)
     else return false end
     -- The soft cursor has its own viewport bounds; leave the hardware mouse alone.
     local cursor = _G.SoftCursor
-    if cursor and cursor.ResetPosition and cursor:IsShown() and not (cursor.IsForbidden and cursor:IsForbidden()) then
+    -- Moving the atlas does not require changing the native cursor in combat.
+    if not M.Locked() and cursor and cursor.ResetPosition and cursor:IsShown() and M.CanArrange(cursor) then
         pcall(cursor.ResetPosition,cursor)
     end
     M.HoldPreview()
@@ -139,7 +142,7 @@ end
 function M.CenterTick(v,now)
     local map = M.map
     local footer = map.worldMapFooter
-    if not v or v.kind=='native' or M.Locked() or (footer and footer.isShown==false) then
+    if not v or not M.CanPan(v.kind) or (footer and footer.isShown==false) then
         M.ResetCenter(); return
     end
     local down = readButton()
@@ -150,7 +153,10 @@ function M.CenterTick(v,now)
         M.atlas.r3Held = down
         if down then M.atlas.r3ClickUntil = now+.18 end
     end
-    if pressed then M.CenterPlayer(v) end
+    if pressed then
+        local ok,err = pcall(M.CenterPlayer,v)
+        if not ok then M.lastError=tostring(err) end
+    end
     -- A layout change in the legend must not disable map input.
     if not pcall(showHint,footer) then removeHint() end
 end

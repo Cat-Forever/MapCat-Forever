@@ -13,6 +13,16 @@ function M.Locked()
     return group and group.Combat and C_RestrictedActions and C_RestrictedActions.IsAddOnRestrictionActive
         and C_RestrictedActions.IsAddOnRestrictionActive(group.Combat) or false
 end
+-- Only the private pad canvas can be moved without touching the native map.
+-- Combat is not an on/off switch for rendering or reading the controller.
+function M.CanPan(kind)
+    if kind=='pad' and M.atlas then return true end
+    return (kind=='pad' or kind=='stitched') and not M.Locked()
+end
+function M.CanArrange(frame)
+    return frame and not (frame.IsForbidden and frame:IsForbidden())
+        and not (M.Locked() and frame.IsProtected and frame:IsProtected())
+end
 -- Questie writes mouse and player coordinates together via BorderFrame:SetTitle.
 -- Filter that single string synchronously, leaving normal titles, the minimap and
 -- the live MapCat controller readout alone. Do not mutate Questie's settings.
@@ -120,6 +130,8 @@ local function attach()
     if M.map or not (M.db and map and map.ScrollContainer) then return end
     M.map = map
     M.MakeHUD(map)
+    M.PrepareHighlight(_G.QuestScrollFrame)
+    M.PrepareRewardClip()
     local border = map.BorderFrame
     if border and border.SetTitle and border.GetTitleText then
         hooksecurefunc(border, 'SetTitle', filterTitle)
@@ -180,7 +192,7 @@ local function status()
     local kind, _, mod = M.MapMode()
     local view = ({native=T('原生分区', 'Native zone'), pad=M.atlas and T('MapCat 内置全局', 'MapCat built-in world map') or T('OpenMap 手柄', 'OpenMap gamepad'), stitched=T('OpenMap 拼接', 'OpenMap stitched')})[kind]
     if not M.map or not M.map:IsVisible() then view = T('未打开', 'Closed') end
-    say('0.4.0  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
+    say('0.4.1  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
         T('   单列 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..flag(M.db.preview)..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
     for _, line in ipairs(M.AtlasStatus(kind, mod)) do say(line) end
     say(T('双肩键 + 左侧面键：', 'Bumpers + left face button: ')..M.ShortcutStatus())
@@ -199,16 +211,16 @@ SlashCmdList.MAPCAT = function(text)
     elseif cmd == 'preview' or cmd == 'coords' or cmd == 'stick' then set(cmd, not M.db[cmd])
     elseif cmd == 'center' then
         if not (live and M.map:IsCanvasGamepadFocus() and M.CenterPlayer(M.ReadView())) then
-            say(T('请在非战斗状态进入地图导航，确认当前位置可用。', 'Focus the map outside combat and check that your position is available.'))
+            say(T('请进入地图导航，并确认当前位置可用。', 'Focus the map and check that your position is available.'))
         end
         return
     elseif cmd == 'world' then
         local mode, engine, module = M.MapMode()
-        if mode == 'pad' and module and module.Glide and not M.Locked() then
+        if mode == 'pad' and module and module.Glide and M.CanPan(mode) then
             M.HoldPreview(); module.Glide(.5, .5, 1)
-        elseif mode == 'stitched' and engine and engine.ShowWorld and not M.Locked() then
+        elseif mode == 'stitched' and engine and engine.ShowWorld and M.CanPan(mode) then
             M.HoldPreview(); engine.ShowWorld(.5, .5, 1)
-        else say(T('请在非战斗状态打开手柄世界地图后使用。', 'Open the gamepad world map outside combat first.')) end
+        else say(T('请先打开手柄世界地图。', 'Open the gamepad world map first.')) end
         return
     elseif cmd == 'diag' then
         status()
