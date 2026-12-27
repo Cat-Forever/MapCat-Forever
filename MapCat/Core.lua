@@ -1,4 +1,5 @@
 local addon, M = ...
+local T = M.T
 local driver = CreateFrame('Frame')
 local interval, spent, refreshAt = 1/40, 0, 0
 local wasList, hooked, live, warned, waitingSince
@@ -54,7 +55,7 @@ local function tick(now)
         local kind = M.MapMode()
         if kind == 'native' then
             warned = true
-            say('未接上全局地图，当前为原生分区图。输入 /mapcat diag 可查看原因。')
+            say(T('未接上全局地图，当前为原生分区图。输入 /mapcat diag 可查看原因。', 'Using the native zone map instead of the seamless map. Type /mapcat diag for details.'))
         end
     end
     M.UpdateRewards()
@@ -89,7 +90,7 @@ local function update(_, dt)
     if not ok then
         M.lastError = tostring(err)
         stop()
-        say('本次地图增强已暂停。/mapcat status 可查看原因：'..M.lastError)
+        say(T('本次地图增强已暂停。/mapcat status 可查看原因：', 'Map enhancements paused. Type /mapcat status for details: ')..M.lastError)
     end
 end
 local function refresh()
@@ -129,9 +130,32 @@ local function attach()
     refresh()
 end
 
+local shortcutSetting, loggedIn
+local shortcutLabel = T('使用 LB + RB + X 打开地图', 'Open the map with LB + RB + X')
+local function applyShortcut(value)
+    M.db.shortcut = value == true
+    M.RefreshShortcut()
+    if OpenMapAPI and OpenMapAPI.RefreshMenuToggles then OpenMapAPI.RefreshMenuToggles() end
+end
+local function registerSettings()
+    if shortcutSetting or not M.db or not (Settings and Settings.RegisterVerticalLayoutCategory
+        and Settings.RegisterProxySetting and Settings.VarType and Settings.CreateCheckbox
+        and Settings.RegisterAddOnCategory) then return end
+    local category = Settings.RegisterVerticalLayoutCategory(addon)
+    shortcutSetting = Settings.RegisterProxySetting(category, 'MAPCAT_MAP_SHORTCUT',
+        Settings.VarType.Boolean, shortcutLabel, true, function() return M.db.shortcut end, applyShortcut)
+    Settings.CreateCheckbox(category, shortcutSetting, T(
+        '非战斗时，双肩键 + 左侧面键打开地图（PS：L1 + R1 + □，任天堂：L + R + Y）。取消勾选保留原按键，其他地图功能不受影响。',
+        'Outside combat, use both bumpers and the left face button (PS: L1 + R1 + Square; Nintendo: L + R + Y). Uncheck to keep the native binding. Other map features stay on.'))
+    Settings.RegisterAddOnCategory(category)
+end
 local function set(key, value)
+    if key == 'shortcut' then
+        if shortcutSetting then shortcutSetting:SetValue(value, true) else applyShortcut(value) end
+        return
+    end
     M.db[key] = value and true or false
-    if key == 'enabled' then M.ActivateAtlas(); M.SyncShortcut() end
+    if key == 'enabled' then M.ActivateAtlas(); M.RefreshShortcut() end
     M.ClearSelection(); M.ClearHUD(); refresh()
     if live and key=='preview' and value then M.RequestQuestPreview() end
 end
@@ -140,35 +164,42 @@ local function registerMenu()
     if not (api and api.RegisterMenuToggle) then return end
     local function toggle(key, label)
         api.RegisterMenuToggle(addon, {
-            id=key, label=label, section='MapCat · 手柄', tab='show',
+            id=key, label=label, section=T('MapCat · 手柄', 'MapCat · Gamepad'), tab='show',
             icon='Interface\\AddOns\\MapCat\\MapCat.tga',
             get=function() return M.db[key] end, set=function(v) set(key,v) end,
         })
     end
-    toggle('enabled', '启用 MapCat')
-    toggle('coords', '光标旁显示区域和坐标')
-    toggle('stick', '任务列表用右摇杆逐行选择')
-    toggle('preview', '选中任务时预览地图位置')
+    toggle('enabled', T('启用 MapCat', 'Enable MapCat'))
+    toggle('shortcut', shortcutLabel)
+    toggle('coords', T('光标旁显示区域和坐标', 'Show zone and coordinates at cursor'))
+    toggle('stick', T('任务列表用右摇杆逐行选择', 'Browse quests with the right stick'))
+    toggle('preview', T('选中任务时预览地图位置', 'Preview selected quest on the map'))
 end
-local function flag(on) return on and '|cff88deac开|r' or '|cffbbbbbb关|r' end
+local function flag(on) return on and T('|cff88deac开|r', '|cff88deacOn|r') or T('|cffbbbbbb关|r', '|cffbbbbbbOff|r') end
 local function status()
     local kind, _, mod = M.MapMode()
-    local view = ({native='原生分区', pad=M.atlas and 'MapCat 内置全局' or 'OpenMap 手柄', stitched='OpenMap 拼接'})[kind]
-    if not M.map or not M.map:IsVisible() then view = '未打开' end
-    say('0.3.10  '..flag(M.db.enabled)..'   手柄界面 '..flag(padUI())..'   地图：'..(view or kind)..
-        '   单列 '..(M.rowCount or 0)..' 项   摇杆逐行 '..flag(M.db.stick)..'   预览 '..flag(M.db.preview)..'   坐标 '..flag(M.db.coords))
+    local view = ({native=T('原生分区', 'Native zone'), pad=M.atlas and T('MapCat 内置全局', 'MapCat built-in world map') or T('OpenMap 手柄', 'OpenMap gamepad'), stitched=T('OpenMap 拼接', 'OpenMap stitched')})[kind]
+    if not M.map or not M.map:IsVisible() then view = T('未打开', 'Closed') end
+    say('0.4.0  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
+        T('   单列 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..flag(M.db.preview)..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
     for _, line in ipairs(M.AtlasStatus(kind, mod)) do say(line) end
-    say('双肩键 + 左侧面键：'..M.ShortcutStatus())
-    if M.lastError then say('上次异常：'..M.lastError) end
+    say(T('双肩键 + 左侧面键：', 'Bumpers + left face button: ')..M.ShortcutStatus())
+    if M.lastError then say(T('上次异常：', 'Last error: ')..M.lastError) end
 end
 SLASH_MAPCAT1, SLASH_MAPCAT2 = '/mapcat', '/mcat'
 SlashCmdList.MAPCAT = function(text)
-    local cmd = (text or ''):lower():match('^%s*(%S*)')
+    local cmd, arg = (text or ''):lower():match('^%s*(%S*)%s*(.-)%s*$')
     if cmd == 'on' or cmd == 'off' then set('enabled', cmd=='on')
+    elseif cmd == 'shortcut' then
+        if arg == '' then set('shortcut', not M.db.shortcut)
+        elseif arg == 'on' or arg == 'off' then set('shortcut', arg == 'on')
+        else say('/mapcat shortcut [on|off]'); return end
+        say(shortcutLabel..': '..flag(M.db.shortcut))
+        return
     elseif cmd == 'preview' or cmd == 'coords' or cmd == 'stick' then set(cmd, not M.db[cmd])
     elseif cmd == 'center' then
         if not (live and M.map:IsCanvasGamepadFocus() and M.CenterPlayer(M.ReadView())) then
-            say('请在非战斗状态进入地图导航，确认当前位置可用。')
+            say(T('请在非战斗状态进入地图导航，确认当前位置可用。', 'Focus the map outside combat and check that your position is available.'))
         end
         return
     elseif cmd == 'world' then
@@ -177,7 +208,7 @@ SlashCmdList.MAPCAT = function(text)
             M.HoldPreview(); module.Glide(.5, .5, 1)
         elseif mode == 'stitched' and engine and engine.ShowWorld and not M.Locked() then
             M.HoldPreview(); engine.ShowWorld(.5, .5, 1)
-        else say('请在非战斗状态打开手柄世界地图后使用。') end
+        else say(T('请在非战斗状态打开手柄世界地图后使用。', 'Open the gamepad world map outside combat first.')) end
         return
     elseif cmd == 'diag' then
         status()
@@ -185,11 +216,12 @@ SlashCmdList.MAPCAT = function(text)
         if module and module.PadViewDiag then module.PadViewDiag() end
         return
     elseif cmd ~= 'status' then
-        say('LB + RB + X / L1 + R1 + □ 打开地图（非战斗）')
-        say('右摇杆或 ↑↓ 选择任务   ← 地图   → 任务栏   左摇杆移动   地图上右摇杆缩放   R3 定位自己')
-        say('任务详情：↑↓ 查看奖励   → 试穿装备   右摇杆滚动正文   B 返回原任务')
-        say('/mapcat stick 切换摇杆逐行导航 · world 退到全球视图 · diag 查看图层诊断')
-        say('/mapcat on 或 off · preview 切换任务预览 · coords 切换坐标 · status 诊断')
+        say(T('/mapcat shortcut on 或 off · 开关地图快捷键', '/mapcat shortcut on or off: toggle the map shortcut'))
+        if M.db.shortcut then say(T('LB + RB + X / L1 + R1 + □ 打开地图（非战斗）', 'LB + RB + X / L1 + R1 + Square: open map outside combat')) end
+        say(T('右摇杆或 ↑↓ 选择任务   ← 地图   → 任务栏   左摇杆移动   地图上右摇杆缩放   R3 定位自己', 'Right stick or Up/Down: quests   Left: map   Right: quests   Left stick: pan   Right stick: zoom   R3: recenter'))
+        say(T('任务详情：↑↓ 查看奖励   → 试穿装备   右摇杆滚动正文   B 返回原任务', 'Details: Up/Down: rewards   Right: try on gear   Right stick: scroll text   B: return to the same quest'))
+        say(T('/mapcat stick 切换摇杆逐行导航 · world 退到全球视图 · diag 查看图层诊断', '/mapcat stick: toggle row navigation · world: zoom out · diag: layer details'))
+        say(T('/mapcat on 或 off · preview 切换任务预览 · coords 切换坐标 · status 诊断', '/mapcat on or off · preview: quest previews · coords: coordinates · status: diagnostics'))
         return
     end
     if cmd ~= 'status' and OpenMapAPI and OpenMapAPI.RefreshMenuToggles then OpenMapAPI.RefreshMenuToggles() end
@@ -205,12 +237,14 @@ driver:SetScript('OnEvent', function(_, event, name)
         if name == addon then
             if type(MapCatDB) ~= 'table' then MapCatDB = {} end
             M.db = MapCatDB
-            for _, key in ipairs({'enabled','preview','coords','stick'}) do
+            for _, key in ipairs({'enabled','preview','coords','stick','shortcut'}) do
                 if M.db[key] == nil then M.db[key] = true end
             end
+        elseif loggedIn and name and name:match('^Blizzard_Settings') then registerSettings()
         elseif name == 'Blizzard_WorldMap' and M.db then M.ActivateAtlas(); attach() end
     elseif event == 'PLAYER_LOGIN' then
-        M.ActivateAtlas(); attach(); registerMenu()
+        loggedIn = true
+        M.ActivateAtlas(); attach(); registerMenu(); registerSettings()
     elseif event == 'INPUT_DEVICE_INTERFACE_TRANSITION' then
         C_Timer.After(0, function() M.ActivateAtlas(); refresh() end)
     elseif event == 'PLAYER_REGEN_ENABLED' then

@@ -3,6 +3,7 @@
 -- and sheathes the weapon. Override only this layer, not the action button's
 -- OnClick, the keyboard M binding, or the gamepad's permanent binding set.
 local _, M = ...
+local T = M.T
 local face = GAMEPAD_FACE_LEFT or 'PAD3'
 local watcher = CreateFrame('Frame')
 local unit, bar, owner, marker, bound, failed, busy, watchingMap
@@ -10,7 +11,7 @@ local function prompt(on)
     if marker then marker:SetShown(on) end
     local legend = _G.GamepadPersistentInputLegend
     if legend and legend.SetEntryPromptText and legend.groups and legend.groups.MODIFIER then
-        local text = on and (WORLD_MAP or '世界地图') or BINDING_NAME_TOGGLESHEATH
+        local text = on and (WORLD_MAP or T('世界地图', 'World Map')) or BINDING_NAME_TOGGLESHEATH
         if text then pcall(legend.SetEntryPromptText,legend,'MODIFIER',face,text) end
     end
 end
@@ -25,7 +26,7 @@ local function makeMarker()
     marker = tex
 end
 local function want()
-    if not (M.db and M.db.enabled and InputUtil and InputUtil.IsGamepadUIEnabled()
+    if not (M.db and M.db.enabled and M.db.shortcut and InputUtil and InputUtil.IsGamepadUIEnabled()
             and bar and bar:IsVisible() and not M.Locked()) then return false end
     if WorldMapFrame and WorldMapFrame:IsShown() then return false end
     if unit.GetActiveBar and unit:GetActiveBar() ~= bar then return false end
@@ -85,6 +86,12 @@ function M.SyncShortcut()
     if not ok then failed=tostring(err) end
     busy=false
 end
+function M.RefreshShortcut()
+    if not bar then return end
+    local watch = M.db and M.db.enabled and M.db.shortcut and bar:IsVisible()
+    watcher:SetScript('OnUpdate',watch and M.SyncShortcut or nil)
+    M.SyncShortcut()
+end
 local function hide()
     watcher:SetScript('OnUpdate',nil)
     M.SyncShortcut()
@@ -92,8 +99,7 @@ end
 local function show()
     -- Only poll while the shortcut layer itself is up. Menus can take over
     -- the controls without hiding the HUD, for example when opening a radial.
-    watcher:SetScript('OnUpdate',M.SyncShortcut)
-    M.SyncShortcut()
+    M.RefreshShortcut()
 end
 local function attach()
     if M.Locked() then return end
@@ -101,7 +107,7 @@ local function attach()
         WorldMapFrame:HookScript('OnShow',M.SyncShortcut)
         watchingMap=true
     end
-    if bar then M.SyncShortcut(); return end
+    if bar then M.RefreshShortcut(); return end
     unit=GamepadMainActionBarFrame and GamepadMainActionBarFrame.PageUnit
     bar=unit and (unit.ShortcutsActionBar or (unit.actionBars and unit.actionBars.shortcutsBar))
     if not bar then return end
@@ -114,10 +120,11 @@ local function attach()
     if bar:IsVisible() then show() end
 end
 function M.ShortcutStatus()
-    if failed then return '未生效：'..failed end
-    if not bar then return '等待手柄快捷栏' end
-    if not M.db.enabled or M.Locked() then return '已暂停' end
-    return bound and '地图（生效中）' or '地图（就绪）'
+    if not M.db.shortcut then return T('已关闭（保留原按键）', 'Off (native binding)') end
+    if failed then return T('未生效：', 'Binding error: ')..failed end
+    if not bar then return T('等待手柄快捷栏', 'Waiting for the gamepad shortcut bar') end
+    if not M.db.enabled or M.Locked() then return T('已暂停', 'Paused') end
+    return bound and T('地图（生效中）', 'Map (active)') or T('地图（就绪）', 'Map (ready)')
 end
 for _,event in ipairs({'PLAYER_LOGIN','PLAYER_ENTERING_WORLD','PLAYER_REGEN_DISABLED','PLAYER_REGEN_ENABLED',
     'ADDON_LOADED','INPUT_DEVICE_INTERFACE_TRANSITION'}) do watcher:RegisterEvent(event) end

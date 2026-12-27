@@ -77,7 +77,7 @@ local stickZoomAt = -10         -- when the right stick last zoomed the view (Ge
 local WHEEL_EVERY = 0.12        -- seconds between the right stick's wheel notches at full tilt
 local area = {}                 -- the quest's area: { frame, quest, map (drawn), hoverQ/M, focusQ/M, failed }
 local DrawArea                  -- (below: Apply redraws the area with it)
-local diag = { started = 0, setup = "not yet", shows = 0, why = "not tried yet" }   -- (/openmap padview)
+local diag = { started = 0, setup = ns.T("尚未设置", "not yet"), shows = 0, why = ns.T("尚未尝试", "not tried yet") }   -- (/openmap padview)
 local RememberWaypoint          -- (below: the waypoint as last seen, for the left stick's)
 
 local function Clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
@@ -497,7 +497,7 @@ local picked                    -- { quest, map } the view went to (Blizzard's c
 local function ToQuest(questID, mapID)
 	if not questID then return end
 	if not (built and On() and view:IsShown()) then
-		diag.quest = ("quest %s picked, the view not up"):format(tostring(questID))
+		diag.quest = (ns.T("已选中任务 %s，地图未打开", "quest %s picked, the view not up")):format(tostring(questID))
 		return
 	end
 	if not mapID then
@@ -512,7 +512,7 @@ local function ToQuest(questID, mapID)
 	picked = { questID, mapID }
 	local wu, wv, zone
 	if mod.QuestWorld then wu, wv, zone = mod.QuestWorld(questID, mapID) end
-	diag.quest = ("quest %s on map %s: icon %s"):format(tostring(questID), tostring(mapID),
+	diag.quest = (ns.T("任务 %s，地图 %s，图标 %s", "quest %s on map %s: icon %s")):format(tostring(questID), tostring(mapID),
 		wu and ("%.3f, %.3f"):format(wu, wv) or "none")
 	zone = zone or mapID
 	-- (the zone it's in, whole: a city's or a cave's quest, the zone round it)
@@ -525,11 +525,11 @@ local function ToQuest(questID, mapID)
 		wu, wv = (l + r) / 2, (t + b) / 2
 	end
 	if not wu then
-		diag.quest = diag.quest .. ", nowhere to go"
+		diag.quest = diag.quest .. ns.T("，无精确位置", ", nowhere to go")
 		return
 	end
 	GlideTo(wu, wv, (zone and zone ~= WORLD) and FitZoom(zone) or zoom)
-	diag.quest = diag.quest .. (", went to %.3f, %.3f"):format(wu, wv)
+	diag.quest = diag.quest .. (ns.T("，已定位至 %.3f, %.3f", ", went to %.3f, %.3f")):format(wu, wv)
 end
 
 -- Your corpse, as Blizzard's map shows it (its DeathMapDataProvider: the game's corpse position on the map
@@ -548,7 +548,7 @@ local function CorpseWorld()
 			local x, y
 			if ok and pos then x, y = ns.Safe.XY(pos) end
 			if type(x) == "number" and type(y) == "number" then
-				diag.corpse = ("on map %d at %.3f, %.3f"):format(id, x, y)
+				diag.corpse = (ns.T("地图 %d，%.3f, %.3f", "on map %d at %.3f, %.3f")):format(id, x, y)
 				return mod.ToWorld(id, x, y)
 			end
 			tried[#tried + 1] = id .. (not ok and " (error)" or pos and " (unreadable)" or "")
@@ -556,7 +556,7 @@ local function CorpseWorld()
 		local info = C_Map.GetMapInfo(id)
 		id = info and info.parentMapID
 	end
-	diag.corpse = #tried > 0 and ("none on maps " .. table.concat(tried, ", ")) or "no map to ask"
+	diag.corpse = #tried > 0 and (ns.T("未找到，已检查地图 ", "none on maps ") .. table.concat(tried, ", ")) or ns.T("无可用地图", "no map to ask")
 end
 
 local function CorpseEnter(pin)
@@ -1026,7 +1026,7 @@ local function Build()
 	ok, err = pcall(Look)
 	if not ok then diag.why = "the look (carried on): " .. tostring(err) end
 	built = true
-	if ok then diag.why = "built" end
+	if ok then diag.why = ns.T("已绘制", "built") end
 	-- (the quest icons once the view counts as on: Quests.lua asks mod.PadViewOn)
 	if mod.RefreshQuests then
 		local okQ, errQ = pcall(mod.RefreshQuests, mod)
@@ -1062,7 +1062,7 @@ end
 local function Show()
 	lastTracked = TrackedQuest()
 	diag.shows = diag.shows + 1
-	if not On() then diag.why = "off when the map opened (padView, the Gamepad UI, or OpenMap's usual map on)" end
+	if not On() then diag.why = ns.T("开图时手柄地图未启用，或已由其他地图接管", "off when the map opened (padView, the Gamepad UI, or OpenMap's usual map on)") end
 	if not On() or not Build() then
 		view:Hide()
 		if built then sc.Child:SetAlpha(1) end
@@ -1152,15 +1152,15 @@ end
 
 -- /openmap padview: how the controller view is getting on
 function mod.PadViewDiag()
-	ns:Print("Controller view: on %s, started %d, set up: %s, map opened %d times, %s; showing %s, size %s; menu %s.",
+	ns:Print(ns.T("手柄视图：启用 %s，启动 %d 次，初始化：%s，开图 %d 次，%s；显示 %s，尺寸 %s；菜单 %s。", "Controller view: on %s, started %d, set up: %s, map opened %d times, %s; showing %s, size %s; menu %s."),
 		tostring(On()), diag.started, diag.setup, diag.shows, diag.why, tostring(view and view:IsShown() or false),
 		view and ("%.0f x %.0f"):format(view:GetWidth(), view:GetHeight()) or "-",
 		diag.panel or tostring(mod.PanelBuilt and mod.PanelBuilt() or false))
-	ns:Print("Quest log: hooked %s; last: %s. Corpse: %s.", diag.questHooks or "nothing", diag.quest or "none picked yet",
-		diag.corpse or "not looked for yet")
+	ns:Print(ns.T("任务栏：已接入 %s；最近任务：%s。尸体：%s。", "Quest log: hooked %s; last: %s. Corpse: %s."), diag.questHooks or ns.T("无", "nothing"), diag.quest or ns.T("尚未选择", "none picked yet"),
+		diag.corpse or ns.T("尚未查找", "not looked for yet"))
 	if mod.QuestsPadDiag then
 		local ok, line = pcall(mod.QuestsPadDiag)
-		ns:Print("%s", ok and line or ("Quest icons: " .. tostring(line)))
+		ns:Print("%s", ok and line or (ns.T("任务图标：", "Quest icons: ") .. tostring(line)))
 	end
 end
 
@@ -1303,10 +1303,10 @@ local function Setup()
 	sc = map and map.ScrollContainer
 	if view then return end
 	if not (sc and sc.Child and map.GetCanvas) then
-		diag.setup = "Blizzard's map isn't the expected kind"
+		diag.setup = ns.T("原生地图类型不匹配", "Blizzard's map isn't the expected kind")
 		return
 	end
-	diag.setup = "done"
+	diag.setup = ns.T("完成", "done")
 	if mod.PadDungeonHost then mod.PadDungeonHost(map) end
 	-- friends and guild on the map (Friends.lua: who's where heard and asked for from now on, drawn on this
 	-- view while it's up; your own place sent only if Share where you are is on, which isn't asked here)
@@ -1360,7 +1360,7 @@ local function Setup()
 	end
 	-- a quest's details opened in the quest log beside the map: the view to that quest (ToQuest)
 	if type(_G.QuestMapFrame_ShowQuestDetails) == "function" then
-		diag.questHooks = "details"
+		diag.questHooks = ns.T("详情", "details")
 		hooksecurefunc("QuestMapFrame_ShowQuestDetails", function(questID)
 			local d = _G.QuestMapFrame and QuestMapFrame.DetailsFrame
 			ToQuest(questID, d and d.questMapID)
@@ -1406,7 +1406,7 @@ local function Setup()
 			ToQuest(q)
 		end
 	end)
-	diag.questHooks = (diag.questHooks and diag.questHooks .. ", " or "") .. "focus"
+	diag.questHooks = (diag.questHooks and diag.questHooks .. ", " or "") .. ns.T("焦点", "focus")
 
 	ns.RegisterEvent(owner, "INPUT_DEVICE_INTERFACE_TRANSITION", function()
 		if map:IsShown() then if On() then Show() else Hide() end end
@@ -1422,10 +1422,10 @@ function mod.StartPadView()
 	if _G.WorldMapFrame then
 		Setup()
 	elseif EventUtil and EventUtil.ContinueOnAddOnLoaded then
-		diag.setup = "waiting for Blizzard's map to load"
+		diag.setup = ns.T("等待原生地图载入", "waiting for Blizzard's map to load")
 		EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", Setup)
 	else
-		diag.setup = "no Blizzard map, and no way to wait for it"
+		diag.setup = ns.T("无法加载原生地图", "no Blizzard map, and no way to wait for it")
 	end
 end
 

@@ -1,12 +1,12 @@
-# MapCat 0.3.10 · 魔兽世界：无限
+# MapCat 0.4.0 · 魔兽世界：无限
 
 适用于 1.60.1（Interface 16001）的原生手柄模式。保留原生世界地图窗口、任务栏、搜索框、任务详情和按键提示。
 
 ## 安装与使用
 
-将压缩包内的 MapCat 文件夹放到 `_forever_\Interface\AddOns`，确保 `MapCat\MapCat.toc` 只套一层目录。使用游戏自带手柄界面，**启用 MapCat、停用 OpenMap**。请保留 `AddOns\OpenMap\Media`，MapCat 直接使用这份本机素材。如果游戏已经运行，先 `/reload`；版本未更新则完全退出重开。
+将压缩包内的 MapCat 文件夹放到 `_forever_\Interface\AddOns`，确保 `MapCat\MapCat.toc` 只套一层目录。完全退出并重启游戏，启用 MapCat 和原生手柄界面。独立包使用自己的 `MapCat/Media/`，无需安装 OpenMap。中文客户端使用中文提示，英文客户端使用英文提示。其他语言默认使用英文，地名和物品名优先采用游戏客户端提供的文本。
 
-- **双肩键 + 左侧面键**：在非战斗的原生双肩快捷栏中，用地图替换收拔武器。Xbox / Steam Deck 为 LB + RB + X，PS 为 L1 + R1 + □，任天堂布局为 L + R + Y。不会改变单按 X 的操作或永久键位。
+- **双肩键 + 左侧面键**：在非战斗的原生双肩快捷栏中，用地图替换收拔武器。Xbox / Steam Deck 为 LB + RB + X，PS 为 L1 + R1 + □，任天堂布局为 L + R + Y。不会改变单按 X 的操作或永久键位。在 **选项 → 插件 → MapCat** 取消勾选「使用 LB + RB + X 打开地图」，即可保留原操作。
 - 地图标题栏只保留 Questie 的 `Player:` 坐标，隐藏 `Cursor:` 和分隔线。光标旁的实时坐标提示仍可使用。
 - 打开地图，在右侧任务栏推 **右摇杆上下** 或按 **十字键 ↑ / ↓**，按屏幕顺序逐行移动。轻推一次走一行，持续推住会连移，到首尾停止。无需滚动条，短列表同样可用。进入任务详情后，右摇杆仍按原生方式滚动正文。搜索框、可折叠分区和任务各占一个焦点，复选框、任务目标说明和图标不会成为独立行。金色条标出所选任务或分区。
 - 普通开图时以人物当前位置为中心。任务栏自动选中、恢复焦点或刷新列表时，不移动地图。从任务追踪器主动打开任务详情仍定位到该任务。
@@ -15,7 +15,7 @@
 - 在地图任务详情选中可试穿的装备时，原生底栏显示 **→ 试穿**。非战斗时按十字键右，在原生试衣间预览当前装备；不选择或领取奖励。普通物品、经验和金币不接管右键。
 - 在任务详情按 **B**，按任务 ID 恢复刚才查看的那一行及滚动位置，不触发第二次地图预览。
 - 按 **←** 从任务栏或详情进入地图。左摇杆移动原生光标，靠边平移；右摇杆上下缩放。坐标条只显示区域名和 X/Y 百分比。等级保留在地图上方的区域名和副本图标处。即使光标静止，缩放和拖动也会重新换算。悬停在可识别的飞行点、副本入口、船只或飞艇上可显示额外提示。
-- **→** 返回原生任务栏；全屏时先按 **↑** 恢复窗口。A、X、B、按下左摇杆等操作仍由原生界面和 OpenMap 处理。坐标条不会自己落针。
+- **→** 返回原生任务栏；全屏时先按 **↑** 恢复窗口。A、X、B、按下左摇杆等操作仍由原生界面和当前地图引擎处理。坐标条不会自己落针。
 
 - **按下右摇杆 R3** 在地图导航时将玩家移到视图中央，保持当前缩放，不改变路标或任务追踪。提示位于原生底部操作栏内。在任务栏、菜单、副本楼层和战斗中不接管 R3。也可输入 `/mapcat center`。
 - 未定位到具体区域时不显示光标坐标，不用艾泽拉斯或大陆百分比代替。即使关掉坐标提示，R3 仍可定位。
@@ -28,6 +28,7 @@
 
 `/mapcat` 或 `/mcat` 查看帮助。打开地图时输入 `/mapcat status` 查看手柄、地图类型、任务行数、图层和最近的异常。
 
+- `/mapcat shortcut off` 保留原生双肩键操作，`/mapcat shortcut on` 恢复地图快捷键。默认开启，跨登录保存，独立于其他地图功能。
 - `/mapcat stick` 切换右摇杆逐行导航和原生滚动。战斗限制期间暂停逐行模拟。
 - `/mapcat preview` 切换任务自动预览。
 - `/mapcat coords` 切换坐标条。
@@ -36,16 +37,27 @@
 
 ## 兼容说明
 
-0.3.10 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
+0.4.0 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
 
-**素材要求**：同一插件目录下保留本机 OpenMap 0.8.19.2.1 汉化精简版的 `Media` 文件夹。无需启用该插件。若外部 OpenMap 已启用并加载，MapCat 自动让出绘图控制权，避免同一张地图重复渲染，此时沿用外部插件的手柄模式和图层设置。此压缩包不包含 OpenMap 的地图美术素材。
+**兼容模式**：OpenMap 只是可选加载顺序，不是运行依赖。若同时启用，MapCat 让出绘图控制权，避免地图重复渲染。要使用内置地图，只启用 MapCat 即可；Questie 可选。
 
 战斗限制期间不改写原生导航关系或自动移动任务预览。独立副本楼层图和入口选择框打开时，暂时隐藏世界地图坐标，避免显示底图位置。
 
 MapCat 使用自己的 `MapCatDB`、`MapCatAtlasDB` 和 `MapCatAtlasCharDB`，运行时不修改原 OpenMap 的存档。内置飞行点模块不读取其他插件的存档，也不需要角色名或服务器名。飞行点按原版方式以节点名称记录在 `MapCatAtlasCharDB.worldmap.padFlightsKnown` 中。内置地图使用 OpenMap contributors 的 MIT 代码和数据（见 `Atlas/LICENSE.txt`，本机版本汉化：夜月），移植时隔离了命名空间与存档，单独启动手柄渲染，未集成外部启动器、分享或设置窗口。
+
+## English
+
+MapCat 0.4.0 is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
+
+- Hold both bumpers and press the left face button outside combat to open the map. Disable **Open the map with LB + RB + X** under **Options → AddOns → MapCat** or use `/mapcat shortcut off` to keep the native action. Use `/mapcat shortcut on` to restore it.
+- Move through quests with D-pad up/down or the right stick. Pause to preview a quest without changing your waypoint. B returns to the same row. In details, the right stick scrolls the text; D-pad up/down inspects item rewards and right tries on compatible gear.
+- D-pad left focuses the map. Pan with the left stick, zoom with the right stick, and press R3 to recenter. D-pad right returns to quests. Zoom in for entrances, flight points, ports and zeppelins. Open a flight master's map on each continent to refresh the current character's learned routes; no flight is required.
+- Type `/mapcat` for help, `/mapcat status` for layer counts, `/mapcat diag` for troubleshooting. Some controls pause during combat. The add-on never ships player records.
 
 ## 项目与鸣谢
 
 [MapCat 源码](https://github.com/Cat-Forever/MapCat-Forever) · [问题反馈](https://github.com/Cat-Forever/MapCat-Forever/issues) · [OpenMap](https://www.curseforge.com/wow/addons/openmap)
 
 橘猫图标改绘自 Cat-Forever 的 [ChatCat](https://github.com/Cat-Forever/ChatCat-Forever) 系列图标。MapCat 原创部分保留所有权利；OpenMap 代码和数据按随附的 MIT 许可证分发。
+
+手绘副本地图、外围海图和地形补画 / Dungeon maps, ocean chart and terrain fills: [Santiago Reyes](https://sreyesmaps.com/post/proyecto-atlas-de-azeroth-forever). Game artwork: Blizzard Entertainment. Artwork is not covered by the code license. See [texture credits and build contents / 素材来源与本版说明](Media/NOTICE.md).

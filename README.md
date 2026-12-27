@@ -4,17 +4,17 @@
 
 用手柄在《魔兽世界：无限》的原生地图里看路线、翻任务、试装备。开图先看自己，选中任务再看目标，按 **B** 回到刚才那一行。
 
-**v0.3.10** · WoW Forever `1.60.1` · Interface `16001` · 简体中文 · [English](#english) · [完整说明](MapCat/README.md)
+**v0.4.0 完整版** · WoW Forever `1.60.1` · Interface `16001` · 中文 / English · [English](#english) · [完整说明](MapCat/README.md)
 
 ## 安装
 
-> **需安装 [OpenMap 的 Forever 版](https://www.curseforge.com/wow/addons/openmap)，请保留其 `Media` 目录。** MapCat 不包含地图美术素材。游戏内启用 MapCat、停用 OpenMap，使用游戏自带的手柄界面。Questie 可选。
+**独立运行，无需安装 OpenMap。** 本仓库包含完整的地图贴图，包括 8 个副本的 15 张手绘地图、外围海图和 11 处区域补图。
 
-1. 退出游戏。在 `_forever_/Interface/AddOns/` 中保留 `OpenMap/Media/`。
-2. 下载 [MapCat 源码 ZIP](https://github.com/Cat-Forever/MapCat-Forever/archive/refs/heads/main.zip)，解压后只复制里面的 **`MapCat`** 文件夹，不要复制外层 `MapCat-Forever-main`。如果使用打包版，直接解压到 `AddOns`。
-3. 确认 `AddOns/MapCat/MapCat.toc` 存在。进游戏后开图，输入 `/mapcat status`，应显示「MapCat 内置全局」。
+1. 完全退出游戏，下载[仓库 ZIP](https://github.com/Cat-Forever/MapCat-Forever/archive/refs/heads/main.zip) 并解压。只复制里面的 **`MapCat`** 文件夹到 `_forever_/Interface/AddOns/`，不要复制外层 `MapCat-Forever-main`。
+2. 确认 `AddOns/MapCat/MapCat.toc` 与 `AddOns/MapCat/Media/Textures/` 都存在。
+3. 重启游戏，启用 MapCat 和原生手柄界面。Questie 可选。如果同时启用了 OpenMap，MapCat 会让它负责绘图，避免重复渲染。
 
-OpenMap 只需提供贴图。如果同时启用了它，MapCat 会让它负责地图绘制，手柄地图的表现取决于 OpenMap 自身设置。适配基线是 OpenMap 0.8.19.2.1 汉化精简版，其他版本的贴图目录可能不同。
+在「选项 → 插件 → MapCat」取消勾选「使用 LB + RB + X 打开地图」，或输入 `/mapcat shortcut off`，即可保留原生操作。`/mapcat shortcut on` 恢复。界面自动跟随中英文客户端。
 
 ## 拿起手柄
 
@@ -34,15 +34,17 @@ OpenMap 只需提供贴图。如果同时启用了它，MapCat 会让它负责�
 
 ## English
 
-MapCat is a gamepad map and quest log add-on for **WoW Forever 1.60.1**. It keeps Blizzard’s map frame and adds a continuous zoomable map, one-row-at-a-time quest selection, reward browsing and gear previews. The controls and messages target the Simplified Chinese client.
+MapCat is a gamepad map and quest log add-on for **WoW Forever 1.60.1**. It keeps Blizzard’s map frame and adds a continuous zoomable map, one-row-at-a-time quest selection, reward browsing and gear previews. Controls and help follow the client language (Chinese or English).
 
-Install **OpenMap for Forever** for its map textures, leave `OpenMap/Media/` in place, and disable OpenMap in the in-game AddOns list. Copy the inner `MapCat/` folder to `_forever_/Interface/AddOns/`, enable MapCat and select the native gamepad UI. Questie is optional.
+The full build includes hand-drawn dungeon floors, ocean chart textures and terrain fills. Download the [repository ZIP](https://github.com/Cat-Forever/MapCat-Forever/archive/refs/heads/main.zip) and copy just the inner `MapCat` folder into `_forever_/Interface/AddOns/`. Restart the client, enable MapCat and select the native gamepad UI. OpenMap is not required. Questie is optional. Turn off **Open the map with LB + RB + X** under Options → AddOns → MapCat or use `/mapcat shortcut off` to retain the native action. Use `/mapcat shortcut on` to restore it.
 
 Outside combat, open the map with both bumpers and the left face button. Move through quests with D-pad up/down or the right stick. Press left for the map, use the right stick to zoom, and click R3 to recenter. On a quest detail page, the right stick scrolls text, up/down selects rewards, and right previews dressable gear. B restores the original quest row. Visit a flight master on each continent to populate that character’s flight list.
 
 ## Packaging and credits
 
-Run `python tools/package.py` with Python 3.9+ to build `dist/MapCat-0.3.10-Forever.zip`. The builder reads the add-on manifest in this checkout, never a game installation. No Python is required to play.
+Run `python tools/package.py` (Python 3.9+) for the full `dist/MapCat-0.4.0-Forever.zip`. The optional `--review` variant omits the hand-drawn layers for comparison. The builder verifies the texture manifest and only reads the checkout, never game installations or saved variables. No Python is needed to play.
+
+**地图美术 / Artwork:** 手绘副本地图、海图和区域补图作者为 [Santiago Reyes](https://sreyesmaps.com/post/proyecto-atlas-de-azeroth-forever)。请保留原始水印、游戏内署名及来源声明。Hand-drawn dungeon maps, chart and terrain fills by Santiago Reyes. Game artwork by Blizzard Entertainment. Neither is covered by the code's MIT license. See [asset credits](MapCat/Media/NOTICE.md) and the [upstream texture notice](MapCat/Media/Textures/Forever/NOTICE.md).
 
 - [OpenMap](https://github.com/openmap-world/openmap) by jigrobbulus and the OpenMap contributors: adapted map renderer and data in `MapCat/Atlas/`, distributed under the [original MIT license](MapCat/Atlas/LICENSE.txt). Chinese adaptation: 夜月. MapCat adds its own gamepad navigation and stores its own settings. This is not an official OpenMap release.
 - The orange tabby icon adapts the [ChatCat](https://github.com/Cat-Forever/ChatCat-Forever) mascot from the Cat-Forever series. Rights to MapCat-original material are reserved; third-party terms remain unchanged.

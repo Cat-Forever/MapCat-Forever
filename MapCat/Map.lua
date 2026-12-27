@@ -1,6 +1,7 @@
 -- MapCat / WoW Forever. Geometry is always in overlay units, from the top left.
 -- One renderer per session: the built-in Atlas or the separately enabled OpenMap.
 local _, M = ...
+local T = M.T
 local min, max = math.min, math.max
 local function number(n)
     return not (issecretvalue and issecretvalue(n)) and type(n) == 'number' and n == n and math.abs(n) < math.huge
@@ -105,7 +106,7 @@ end
 
 -- Reuse the pin OpenMap has already hit-tested for the controller. Never scan
 -- all icons every frame, read tooltip text, or dispatch a click of our own.
-local transport = { boat='船只', zeppelin='飞艇', airship='飞船' }
+local transport = { boat=T('船只', 'Boat'), zeppelin=T('飞艇', 'Zeppelin'), airship=T('飞船', 'Airship') }
 local function hoveredLabel(v, px, py)
     local tip, om = _G.GameTooltip, M.atlas or _G.OpenMap
     if not (om and tip and tip.GetOwner) or (tip.IsForbidden and tip:IsForbidden()) or not tip:IsShown() then return end
@@ -115,15 +116,15 @@ local function hoveredLabel(v, px, py)
     if (dx*dx+dy*dy) * M.hud:GetEffectiveScale()^2 > 14^2 then return end
     local node = pin.node and om.MapFlights and om.MapFlights.nodes[pin.node]
     if node and node[1] then
-        local label = '飞行点  ·  '..node[1]
+        local label = T('飞行点  ·  ', 'Flight point  ·  ')..node[1]
         if not M.atlas then return label end
-        return label..'  ·  '..(pin.mapCatKnown and '已学习' or '未学习')
+        return label..'  ·  '..(pin.mapCatKnown and T('已学习', 'Learned') or T('未学习', 'Not learned'))
     end
     if pin.instances and pin.instances[1] then
         local inst = pin.instances[1]
         local name = om.MapStitch.InstanceName(inst) or inst[2]
-        local kind = inst[3] and '团队副本' or '副本'
-        if #pin.instances > 1 then return ('副本入口  ·  %s 等 %d 个'):format(name,#pin.instances) end
+        local kind = inst[3] and T('团队副本', 'Raid') or T('副本', 'Dungeon')
+        if #pin.instances > 1 then return (T('副本入口  ·  %s 等 %d 个', 'Entrance  ·  %s (%d instances)')):format(name,#pin.instances) end
         local range = ''
         if inst[4] and v.mod and v.mod.db and v.mod.db.dungeonLevels then
             range = '  '..inst[4]..((inst[5] and inst[4]~=inst[5]) and ('–'..inst[5]) or '')

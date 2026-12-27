@@ -1,9 +1,10 @@
 ## Interface: 16001
 ## Title: |cffffcd73Map|rCat
-## Notes: Native controller quest navigation and continuous world map. Uses installed OpenMap media. /mapcat
-## Notes-zhCN: 原生手柄任务栏与无缝世界地图，内置拼接及交通、副本图层。保留 OpenMap 素材目录即可，无需启用它。/mapcat
+## Notes: Standalone seamless world map and quest navigation for the native gamepad UI. /mapcat
+## Notes-zhCN: 原生手柄任务导航与无缝世界地图。内置地图素材，无需安装 OpenMap。/mapcat
+## Notes-zhTW: 原生手把任務導覽與無縫世界地圖。內建地圖素材，無需安裝 OpenMap。/mapcat
 ## Author: StudentWan
-## Version: 0.3.10
+## Version: 0.4.0
 ## IconTexture: Interface\AddOns\MapCat\MapCat.tga
 ## SavedVariables: MapCatDB, MapCatAtlasDB
 ## SavedVariablesPerCharacter: MapCatAtlasCharDB
@@ -39,7 +40,6 @@ Atlas\Data\Forever\Tones.lua
 Atlas\Data\Forever\ArtEdits.lua
 Atlas\Data\Forever\Labels.lua
 Atlas\Data\Forever\Banners.lua
-Atlas\Data\Forever\ZoneArt.lua
 Atlas\Data\Forever\Fog.lua
 Atlas\Data\Forever\Chart.lua
 Atlas\Map\Stitch.lua

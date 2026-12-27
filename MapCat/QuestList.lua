@@ -500,7 +500,8 @@ local function equipmentType(b)
     if not slot or slot=='' or slot=='INVTYPE_NON_EQUIP' then return false end
     local position = (shortSlot and shortSlot[slot]) or _G[slot]
     if class==Enum.ItemClass.Weapon then
-        if shortSlot and kind then kind=kind:gsub('^单手%s*',''):gsub('^双手%s*','') end
+        if shortSlot and kind then kind=kind:gsub('^单手%s*',''):gsub('^双手%s*','')
+        elseif position and kind then kind=kind:gsub('^One%-Handed%s+',''):gsub('^Two%-Handed%s+','') end
     elseif class==Enum.ItemClass.Armor then
         -- Only real armor slots need a material. Don't label cloaks as
         -- cloth armor or print a generic subclass next to a ring or trinket.

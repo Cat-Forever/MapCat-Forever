@@ -1,6 +1,7 @@
 -- R3 operates only on the active controller map. Poll the mapped button, not an
 -- override binding: the game still owns the footer, cursor, click and combat UI.
 local _, M = ...
+local T = M.T
 local r3 = GAMEPAD_STICK_RIGHT_PRESS or 'PADRSTICK'
 local index, previous
 local function readButton()
@@ -95,8 +96,8 @@ local function makeHint(id,padKey,label,afterKey)
     end
     return showHint,removeHint
 end
-local showHint,removeHint = makeHint('MapCatCenter',r3,'定位自己',GAMEPAD_STICK_LEFT_PRESS or 'PADLSTICK')
-local showTry,hideTry = makeHint('MapCatTryOn', GAMEPAD_DPAD_RIGHT or 'PADDRIGHT', '试穿', GAMEPAD_DPAD_LEFT or 'PADDLEFT')
+local showHint,removeHint = makeHint('MapCatCenter',r3,T('定位自己', 'Recenter'),GAMEPAD_STICK_LEFT_PRESS or 'PADLSTICK')
+local showTry,hideTry = makeHint('MapCatTryOn', GAMEPAD_DPAD_RIGHT or 'PADDRIGHT', T('试穿', 'Try On'), GAMEPAD_DPAD_LEFT or 'PADDLEFT')
 function M.ShowTryHint(footer)
     if not pcall(showTry,footer) then hideTry() end
 end

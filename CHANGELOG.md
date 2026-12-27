@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 · Beta
+
+- Standalone packaged builds now use MapCat's own textures and live client zone layers. No OpenMap installation required. The default full build includes hand-painted maps for eight dungeons, the ocean chart and eleven terrain fills by Santiago Reyes.
+- New gamepad shortcut option under Options → AddOns → MapCat and `/mapcat shortcut on|off`. Opting out restores the native double-bumper action without switching off map navigation.
+- Chinese and English controller hints, settings, map labels, fallback dungeon and boss names, help and status follow the client locale.
+- Flight learning remains per character and unchanged from 0.3.10.
+
 ## 0.3.10
 
 - Added the orange tabby and folded map icon to the AddOns list and map menu.

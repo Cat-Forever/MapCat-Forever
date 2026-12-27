@@ -8,17 +8,19 @@
 --------------------------------------------------------------------------------
 
 local ADDON, ns = ...
+local T = ns.T
 ns = ns.atlas
 if not ns then return end  -- MapCat: an external OpenMap is already loaded.
 -- Private to MapCat; never register OpenMap or its API globals.
 
+ns.T = T
 ns.name = ADDON
 ns.version = (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)(ADDON, "Version") or "dev"
 if ns.version:find("^@") then ns.version = "dev" end   -- (a checkout: the packager fills it in for releases)
 ns.ACCENT = "e6b85c"
 -- Route reports about this adaptation to MapCat, not the upstream project.
 ns.ISSUES_URL = "https://github.com/Cat-Forever/MapCat-Forever/issues/new"
-ns.Media = { path = "Interface\\AddOns\\OpenMap\\Media\\" }
+ns.Media = { path = "Interface\\AddOns\\" .. ADDON .. "\\Media\\" }
 -- the textures are each client's own (Data\<client>\Client.lua, loaded before this, names it)
 ns.Media.tex = ns.Media.path .. "Textures\\" .. ns.Client .. "\\"
 -- what loading costs (ms): its files, the login, the map's setup and its parts (/openmap status)
