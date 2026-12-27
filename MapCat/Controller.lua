@@ -1,0 +1,155 @@
+-- R3 operates only on the active controller map. Poll the mapped button, not an
+-- override binding: the game still owns the footer, cursor, click and combat UI.
+local _, M = ...
+local r3 = GAMEPAD_STICK_RIGHT_PRESS or 'PADRSTICK'
+local index, previous
+local function readButton()
+    if not C_GamePad or not C_GamePad.GetDeviceMappedState or not C_GamePad.ButtonBindingToIndex then return end
+    if not index then
+        local ok, i = pcall(C_GamePad.ButtonBindingToIndex, r3)
+        if not ok or type(i) ~= 'number' or i < 0 then return end
+        index = i+1 -- binding API is zero based; mapped button table is one based
+    end
+    local ok, state = pcall(C_GamePad.GetDeviceMappedState)
+    if not ok or type(state) ~= 'table' then return end
+    local buttons = state.buttons
+    if (issecretvalue and issecretvalue(buttons)) or type(buttons) ~= 'table' then return end
+    local down = buttons[index]
+    if (issecretvalue and issecretvalue(down)) or down == nil then return end
+    return down == true or down == 1
+end
+
+-- Use the same prompt template and layout as the world-map legend. Only the
+-- display order is extended, on a private copy: the secure binding list, its
+-- callback stack and the original prompt tables are never written to.
+local function makeHint(id,padKey,label,afterKey)
+    local current, prompt, active
+    local function position(legend, enabled)
+        local arrange = InputPromptLegends.InputPromptLegendMixin.ApplyDefaultPromptPositioning
+        if not enabled then return arrange(legend) end
+        local order, frames = {}, {}
+        local beforeBack, afterIndex
+        for _, key in ipairs(legend.promptFramesAddOrder) do
+            local entry = legend.promptFrames[key]
+            if entry then
+                order[#order+1], frames[key] = key, entry
+                local icon = entry.InputIcon1
+                local pad = icon and icon.mappedButtonKey
+                if pad == afterKey then afterIndex = #order+1 end
+                if pad == (GAMEPAD_FACE_RIGHT or 'PAD2') then beforeBack = #order end
+            end
+        end
+        table.insert(order, afterIndex or beforeBack or (#order+1), id)
+        frames[id] = prompt
+        local view = {
+            promptFramesAddOrder=order, promptFrames=frames,
+            promptContainerFrame=legend.promptContainerFrame, modifierFrame=legend.modifierFrame,
+            wrapAroundRowWidth=legend.wrapAroundRowWidth,
+            GetWidth=function() return legend:GetWidth() end,
+            SetWidth=function(_,w) legend:SetWidth(w) end,
+            SetHeight=function(_,h) legend:SetHeight(h) end,
+        }
+        arrange(view)
+        -- Small displays: use the built-in wrap layout, not a detached floating label.
+        local room = UIParent:GetWidth()*UIParent:GetEffectiveScale()/legend:GetEffectiveScale()-16
+        if not view.wrapAroundRowWidth and room>100 and legend:GetWidth()>room then
+            view.wrapAroundRowWidth=true
+            legend:SetWidth(room)
+            arrange(view)
+        end
+    end
+    local function removeHint()
+        if not active then return end
+        active = false
+        prompt:Hide()
+        if not M.Locked() then pcall(position,current,false) end
+    end
+    local function refreshHint(legend)
+        if active and current==legend and not M.Locked() then
+            local ok = pcall(position,legend,true)
+            if not ok then removeHint() end
+        end
+    end
+    local function showHint(footer)
+        local legend = footer and footer.inputLegend
+        local mix = InputPromptLegends and InputPromptLegends.InputPromptLegendMixin
+        if not (legend and legend:IsVisible() and legend.promptContainerFrame
+                and legend.promptFrames and legend.promptFramesAddOrder and legend.ApplyDefaultPromptPositioning
+                and mix and mix.ApplyDefaultPromptPositioning) then removeHint(); return end
+        if current ~= legend then
+            removeHint()
+            local f = CreateFrame('Frame',nil,nil,'InputPromptOneIconWithTextTemplate')
+            f:Hide(); f:SetParent(legend.promptContainerFrame)
+            f:SetPromptInputIconKey(1,padKey)
+            f:SetPromptText(label)
+            f:SetIsHoldAction(false)
+            f:EnablePrompt()
+            hooksecurefunc(legend,'ApplyDefaultPromptPositioning',refreshHint)
+            current,prompt = legend,f
+        end
+        if not active then
+            active=true
+            prompt:Show()
+            refreshHint(legend)
+        end
+    end
+    return showHint,removeHint
+end
+local showHint,removeHint = makeHint('MapCatCenter',r3,'定位自己',GAMEPAD_STICK_LEFT_PRESS or 'PADLSTICK')
+local showTry,hideTry = makeHint('MapCatTryOn', GAMEPAD_DPAD_RIGHT or 'PADDRIGHT', '试穿', GAMEPAD_DPAD_LEFT or 'PADDLEFT')
+function M.ShowTryHint(footer)
+    if not pcall(showTry,footer) then hideTry() end
+end
+M.HideTryHint = hideTry
+
+function M.ResetCenter()
+    removeHint()
+    previous, index = nil, nil
+    if M.atlas then M.atlas.r3Held = false end
+end
+
+function M.CenterPlayer(v)
+    if not v or v.kind == 'native' or M.Locked() then return false end
+    local provider = M.atlas or _G.OpenMap
+    local safe = provider and provider.Safe
+    if not (safe and safe.PlayerPos and safe.Finite and v.api and v.api.WorldFromMap) then return false end
+    local id, x, y = safe.PlayerPos()
+    if not (M.idOK(id) and safe.Finite(x,y) and x>=0 and x<=1 and y>=0 and y<=1 and (x~=0 or y~=0)) then return false end
+    local playerU, playerV = v.api.WorldFromMap(id,x,y)
+    if not (safe.Finite(playerU,playerV) and playerU>=0 and playerU<=1 and playerV>=0 and playerV<=1) then return false end
+    local zoom = v.zoom
+    if not zoom and v.mod and v.mod.ViewNow then zoom = select(3,v.mod.ViewNow()) end
+    if not (safe.Finite(zoom) and zoom>0) then return false end
+    if v.kind == 'pad' and v.mod and v.mod.Glide then
+        if M.atlas then M.atlas.centerUntil = GetTime()+.43 end
+        v.mod.Glide(playerU,playerV,zoom)
+    elseif v.kind == 'stitched' and v.api.ShowWorld then
+        if not v.api.ShowWorld(playerU,playerV,zoom) then return false end
+    else return false end
+    -- The soft cursor has its own viewport bounds; leave the hardware mouse alone.
+    local cursor = _G.SoftCursor
+    if cursor and cursor.ResetPosition and cursor:IsShown() and not (cursor.IsForbidden and cursor:IsForbidden()) then
+        pcall(cursor.ResetPosition,cursor)
+    end
+    M.HoldPreview()
+    return true
+end
+
+function M.CenterTick(v,now)
+    local map = M.map
+    local footer = map.worldMapFooter
+    if not v or v.kind=='native' or M.Locked() or (footer and footer.isShown==false) then
+        M.ResetCenter(); return
+    end
+    local down = readButton()
+    if down == nil then M.ResetCenter(); return end
+    local pressed = down and previous==false
+    previous = down
+    if M.atlas then
+        M.atlas.r3Held = down
+        if down then M.atlas.r3ClickUntil = now+.18 end
+    end
+    if pressed then M.CenterPlayer(v) end
+    -- A layout change in the legend must not disable map input.
+    if not pcall(showHint,footer) then removeHint() end
+end

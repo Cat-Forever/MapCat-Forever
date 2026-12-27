@@ -1,0 +1,66 @@
+## Interface: 16001
+## Title: |cffffcd73Map|rCat
+## Notes: Native controller quest navigation and continuous world map. Uses installed OpenMap media. /mapcat
+## Notes-zhCN: 原生手柄任务栏与无缝世界地图，内置拼接及交通、副本图层。保留 OpenMap 素材目录即可，无需启用它。/mapcat
+## Author: StudentWan
+## Version: 0.3.10
+## IconTexture: Interface\AddOns\MapCat\MapCat.tga
+## SavedVariables: MapCatDB, MapCatAtlasDB
+## SavedVariablesPerCharacter: MapCatAtlasCharDB
+## OptionalDeps: OpenMap, Questie, QuestieDB
+## Category: Map
+## X-Website: https://github.com/Cat-Forever/MapCat-Forever
+## X-Credits: OpenMap contributors (MIT, Atlas/LICENSE.txt); zhCN: 夜月
+
+Select.lua
+Atlas\Data\Forever\Client.lua
+Atlas\Core.lua
+Atlas\Locales\zhCN.lua [AllowLoadTextLocale zhCN]
+Atlas\Locales\zhTW.lua [AllowLoadTextLocale zhTW]
+Atlas\Data\Forever\Reveal.lua
+Atlas\Data\Forever\Places.lua
+Atlas\Data\Forever\DungeonMaps.lua
+Atlas\Data\Forever\DungeonDrawn.lua
+Atlas\Data\Forever\DungeonMinimap.lua
+Atlas\Data\Forever\DungeonBosses.lua
+Atlas\Data\Forever\Grade.lua
+Atlas\Data\Forever\Levels.lua
+Atlas\Data\Forever\Fishing.lua
+Atlas\Data\Forever\FlightData.lua
+Atlas\Data\Forever\Minimap.lua
+Atlas\Data\Forever\MinimapLOD.lua
+Atlas\Data\Forever\Caves.lua
+Atlas\Data\Forever\CaveMinimap.lua
+Atlas\Data\Forever\CaveTerrain.lua
+Atlas\Data\Forever\Gaps.lua
+Atlas\Data\Forever\GapFills.lua
+Atlas\Data\Forever\GapPlaces.lua
+Atlas\Data\Forever\Tones.lua
+Atlas\Data\Forever\ArtEdits.lua
+Atlas\Data\Forever\Labels.lua
+Atlas\Data\Forever\Banners.lua
+Atlas\Data\Forever\ZoneArt.lua
+Atlas\Data\Forever\Fog.lua
+Atlas\Data\Forever\Chart.lua
+Atlas\Map\Stitch.lua
+Atlas\Map\Chart.lua
+Atlas\Map\WorldMap.lua
+Atlas\Map\Declutter.lua
+Atlas\Map\Close.lua
+Atlas\Map\Extras.lua
+Atlas\Map\QuestieLayer.lua
+Atlas\Map\Flights.lua
+Atlas\Map\Routes.lua
+Atlas\Map\Quests.lua
+Atlas\Map\DungeonJournal.lua
+Atlas\Map\Dungeons.lua
+Atlas\Map\Gamepad.lua
+Atlas\Map\PadView.lua
+Atlas\Map\Nav.lua
+AtlasBridge.lua
+Map.lua
+Overlay.lua
+QuestList.lua
+Controller.lua
+Shortcut.lua
+Core.lua
