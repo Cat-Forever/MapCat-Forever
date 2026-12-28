@@ -8,14 +8,34 @@ local face = GAMEPAD_FACE_LEFT or 'PAD3'
 local watcher = CreateFrame('Frame')
 local unit, bar, owner, marker, bound, failed, busy, watchingMap
 local combatKey, combatReady, combatError
+local WORLD_ACTION = 'TOGGLEWORLDMAP'
+local mapAction, clickTarget, clickButton = WORLD_ACTION
+
+-- A map add-on can temporarily redirect M to a button (e.g. DungeonNav).
+-- Never copy a spell, macro, or unrelated permanent binding to the controller.
+local function mapBinding()
+    if not GetBindingAction then return WORLD_ACTION end
+    local ok, action = pcall(GetBindingAction, 'M', true)
+    if not ok or (issecretvalue and issecretvalue(action)) or type(action) ~= 'string' then return WORLD_ACTION end
+    local target, button = action:match('^CLICK ([^:%s]+):([^:%s]+)$')
+    if not target or not _G[target] then return WORLD_ACTION end
+    local valid, base = pcall(GetBindingAction, 'M', false)
+    if valid and not (issecretvalue and issecretvalue(base)) and base == WORLD_ACTION then
+        return action, target, button
+    end
+    return WORLD_ACTION
+end
+
 local displayed=false
 local function prompt(on)
-    if displayed==on then return end
-    displayed=on
+    local action = on and mapAction
+    if displayed==action then return end
+    displayed=action
     if marker then marker:SetShown(on) end
     local legend = _G.GamepadPersistentInputLegend
     if legend and legend.SetEntryPromptText and legend.groups and legend.groups.MODIFIER then
-        local text = on and (WORLD_MAP or T('世界地图', 'World Map')) or BINDING_NAME_TOGGLESHEATH
+        local label = clickTarget and T('地图', 'Map') or WORLD_MAP or T('世界地图', 'World Map')
+        local text = on and label or BINDING_NAME_TOGGLESHEATH
         if text then pcall(legend.SetEntryPromptText,legend,'MODIFIER',face,text) end
     end
 end
@@ -71,8 +91,15 @@ local activate = [[
     if map and map:IsProtected() and map:IsVisible() then return end
     local key = self:GetAttribute('mc-face')
     local variant = self:GetAttribute('mc-variant')
-    self:SetBinding(true,key,'TOGGLEWORLDMAP')
-    if variant then self:SetBinding(true,variant,'TOGGLEWORLDMAP') end
+    local target = self:GetAttribute('mc-target')
+    if target then
+        local button = self:GetAttribute('mc-button')
+        self:SetBindingClick(true,key,target,button)
+        if variant then self:SetBindingClick(true,variant,target,button) end
+    else
+        self:SetBinding(true,key,'TOGGLEWORLDMAP')
+        if variant then self:SetBinding(true,variant,'TOGGLEWORLDMAP') end
+    end
     self:SetAttribute('mc-bound',true)
 ]]
 local release = [[
@@ -112,12 +139,18 @@ local function prepareCombat()
     end
     local variant,rule=buttonConfig()
     combatKey:SetAttribute('mc-variant',variant)
+    combatKey:SetAttribute('mc-target',clickTarget)
+    combatKey:SetAttribute('mc-button',clickButton)
     combatKey:SetAttribute('mc-enabled',true)
     RegisterStateDriver(combatKey,'visibility',rule)
     combatReady=true
 end
-local function configure()
+local function configure(onlyIfChanged)
     if M.Locked() or not bar then return end
+    local action, target, button = mapBinding()
+    if onlyIfChanged and action == mapAction then return end
+    if action ~= mapAction then failed=nil end
+    mapAction, clickTarget, clickButton = action, target, button
     combatError=nil
     local ok,err=pcall(prepareCombat)
     if not ok then
@@ -130,14 +163,14 @@ local function configure()
             pcall(ClearOverrideBindings,combatKey)
         end
     end
+    return true
 end
 local function combatActive()
     return combatReady and combatKey and combatKey:GetAttribute('mc-bound')==true or false
 end
 
 local function install()
-    -- A state driver releases the override if combat begins mid-chord. The
-    -- binding calls the native TOGGLEWORLDMAP action in Blizzard's context.
+    -- A state driver releases the override if combat begins mid-chord.
     if not owner then
         local o = CreateFrame('Frame',nil,UIParent,'SecureHandlerStateTemplate')
         o:SetAttribute('_onstate-combat', [[ if newstate == 'combat' then self:ClearBindings() end ]])
@@ -145,7 +178,13 @@ local function install()
         owner = o
     end
     local function bind(key)
-        if SetOverrideBinding(owner,true,key,'TOGGLEWORLDMAP') == false then error('binding rejected: '..key) end
+        local result
+        if clickTarget then
+            result = SetOverrideBindingClick(owner,true,key,clickTarget,clickButton)
+        else
+            result = SetOverrideBinding(owner,true,key,WORLD_ACTION)
+        end
+        if result == false then error('binding rejected: '..key) end
     end
     bind(face)
     local variant=buttonConfig()
@@ -158,19 +197,21 @@ local function sync()
         return
     end
     local on = enabled() and want()
-    if on==bound then prompt(on); return end
+    local desired = on and mapAction
+    if desired==bound then prompt(on); return end
     if on then
         if failed then return end
         local ok,err = pcall(install)
         if not ok then
             if owner then pcall(ClearOverrideBindings,owner) end
+            bound=false; prompt(false)
             failed=tostring(err); return
         end
         if not marker then pcall(makeMarker) end
     elseif owner then
         ClearOverrideBindings(owner)
     end
-    bound=on
+    bound=desired
     prompt(on)
 end
 function M.SyncShortcut()
@@ -195,8 +236,8 @@ local function hide()
     M.SyncShortcut()
 end
 local function show()
-    -- Slot references can be initialized later than the page itself.
-    if not combatReady and enabled() and not M.Locked() then configure() end
+    -- Recheck M on each chord, even for overrides that don't fire UPDATE_BINDINGS.
+    if enabled() then configure(combatReady) end
     refreshWatcher()
 end
 local function attach()
@@ -226,17 +267,28 @@ function M.ShortcutStatus()
     if not bar then return T('等待手柄快捷栏', 'Waiting for the gamepad shortcut bar') end
     if not M.db.enabled then return T('已暂停', 'Paused') end
     if combatError then return T('战斗快捷键不可用：','Combat shortcut unavailable: ')..combatError end
+    local state
     if M.Locked() then
-        if combatActive() then return T('战斗快捷键：已绑定','Combat shortcut: bound') end
-        return combatReady and T('战斗快捷键：就绪','Combat shortcut: ready') or T('等待脱战初始化','Waiting for combat to end')
-    end
-    if combatReady then
-        return bound and T('地图（生效中，含战斗）','Map (active, combat enabled)')
+        if not combatReady then return T('等待脱战初始化','Waiting for combat to end') end
+        state = combatActive() and T('战斗快捷键：已绑定','Combat shortcut: bound') or T('战斗快捷键：就绪','Combat shortcut: ready')
+    elseif combatReady then
+        state = bound and T('地图（生效中，含战斗）','Map (active, combat enabled)')
             or T('地图（就绪，含战斗）','Map (ready, combat enabled)')
+    else
+        state = bound and T('地图（生效中）', 'Map (active)') or T('地图（就绪）', 'Map (ready)')
     end
-    return bound and T('地图（生效中）', 'Map (active)') or T('地图（就绪）', 'Map (ready)')
+    return state..' → '..mapAction
+end
+
+-- Let all add-ons finish their zone/binding handlers before sampling M. Our
+-- own override changes may also fire UPDATE_BINDINGS, so skip unchanged actions.
+local pending
+local function refreshBinding()
+    pending=false
+    if enabled() and configure(true) then refreshWatcher() end
 end
 for _,event in ipairs({'PLAYER_LOGIN','PLAYER_ENTERING_WORLD','PLAYER_REGEN_DISABLED','PLAYER_REGEN_ENABLED',
+    'ZONE_CHANGED_NEW_AREA','UPDATE_BINDINGS',
     'ADDON_LOADED','INPUT_DEVICE_INTERFACE_TRANSITION','CVAR_UPDATE',
     'ADDON_ACTION_BLOCKED','ADDON_ACTION_FORBIDDEN','ADDON_RESTRICTION_STATE_CHANGED'}) do watcher:RegisterEvent(event) end
 watcher:SetScript('OnEvent',function(_,event,name,action)
@@ -253,6 +305,14 @@ watcher:SetScript('OnEvent',function(_,event,name,action)
     end
     if event=='CVAR_UPDATE' and not (type(name)=='string' and name:lower():match('^gamepademulate')) then return end
     if event=='ADDON_LOADED' and name~='Blizzard_GamepadActionBars' and name~='Blizzard_WorldMap' then return end
+    local bindingEvent = event=='ZONE_CHANGED_NEW_AREA' or event=='UPDATE_BINDINGS'
+    if bindingEvent or event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' then
+        if not pending and not M.Locked() then
+            pending=true
+            C_Timer.After(0,refreshBinding)
+        end
+        if bindingEvent then return end
+    end
     if event=='PLAYER_REGEN_DISABLED' then
         bound=false
         M.SyncShortcut()

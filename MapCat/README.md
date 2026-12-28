@@ -7,6 +7,7 @@
 将压缩包内的 MapCat 文件夹放到 `_forever_\Interface\AddOns`，确保 `MapCat\MapCat.toc` 只套一层目录。完全退出并重启游戏，启用 MapCat 和原生手柄界面。独立包使用自己的 `MapCat/Media/`，无需安装 OpenMap。中文客户端使用中文提示，英文客户端使用英文提示。其他语言默认使用英文，地名和物品名优先采用游戏客户端提供的文本。
 
 - **双肩键 + 左侧面键**：在原生双肩快捷栏中（含战斗），用地图替换收拔武器。Xbox / Steam Deck 为 LB + RB + X，PS 为 L1 + R1 + □，任天堂布局为 L + R + Y。不会改变单按 X 的操作或永久键位。在 **选项 → 插件 → MapCat** 取消勾选「使用 LB + RB + X 打开地图」，即可保留原操作。
+- **跟随 M 键**：如果 M 原本绑定世界地图，而 DungeonNav 在副本内临时将它绑定到自己的按钮，组合键也会开关 DungeonNav。离开副本或关闭 DungeonNav 的地图键接管后，组合键恢复打开世界地图。战斗中沿用战前绑定，脱战后更新。输入 `/mapcat status` 查看当前目标。
 - 地图标题栏只保留 Questie 的 `Player:` 坐标，隐藏 `Cursor:` 和分隔线。光标旁的实时坐标提示仍可使用。
 - **Questie 图标**：内置手柄地图放大到 2.5 倍起显示，全球视图和独立副本楼层不显示。任务筛选仍由 Questie 控制。使用共享图层的版本（如 12.22.1）可在开图后输入 `/mapcat diag` 查看接入状态。
 - 打开地图，在右侧任务栏推 **右摇杆上下** 或按 **十字键 ↑ / ↓**，按屏幕顺序逐行移动。轻推一次走一行，持续推住会连移，到首尾停止。无需滚动条，短列表同样可用。进入任务详情后，右摇杆仍按原生方式滚动正文。搜索框、可折叠分区和任务各占一个焦点，复选框、任务目标说明和图标不会成为独立行。金色条标出所选任务或分区。
@@ -51,6 +52,7 @@ MapCat 使用自己的 `MapCatDB`、`MapCatAtlasDB` 和 `MapCatAtlasCharDB`，�
 MapCat 0.4.2 is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
 
 - Hold both bumpers and press the left face button to open the map (including combat). Disable **Open the map with LB + RB + X** under **Options → AddOns → MapCat** or use `/mapcat shortcut off` to keep the native action. Use `/mapcat shortcut on` to restore it.
+- If M is bound to the world map, the shortcut follows temporary button overrides such as DungeonNav's in dungeons. Otherwise it opens the world map. Changes during combat apply afterward. Check the current target with `/mapcat status`.
 - Move through quests with D-pad up/down or the right stick. Pause to preview a quest without changing your waypoint. B returns to the same row. In details, the right stick scrolls the text; D-pad up/down inspects item rewards and right tries on compatible gear.
 - The built-in map shows Questie icons from 2.5× zoom, with Questie's own filters. For versions using a shared layer (such as 12.22.1), open the map and type `/mapcat diag` to check the connection.
 - D-pad left focuses the map. Pan with the left stick, zoom with the right stick, and press R3 to recenter. D-pad right returns to quests. Zoom in for entrances, flight points, ports and zeppelins. Open a flight master's map on each continent to refresh the current character's learned routes; no flight is required.
