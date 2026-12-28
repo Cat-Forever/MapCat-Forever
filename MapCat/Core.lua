@@ -103,6 +103,26 @@ local function update(_, dt)
         say(T('本次地图增强已暂停。/mapcat status 可查看原因：', 'Map enhancements paused. Type /mapcat status for details: ')..M.lastError)
     end
 end
+
+-- Gamepad context menus start beside their owner, based on its quadrant.
+-- The quest log then adds TOPLEFT below the row without clearing the first
+-- anchor. On the right side of the screen both edges land on the row's left.
+local function fixQuestMenu(row, parent)
+    if parent or not live or not padUI() or not (M.map.IsQuestFocused and M.map:IsQuestFocused()) then return end
+    local scroll = _G.QuestScrollFrame
+    if not (scroll and scroll.Contents and M.CanArrange(row) and row:GetParent()==scroll.Contents) then return end
+    local manager = Menu and Menu.GetManager and Menu.GetManager()
+    local menu = manager and manager.GetOpenMenu and manager:GetOpenMenu()
+    if not (M.CanArrange(menu) and menu.GetOwnerRegion and menu:GetOwnerRegion()==row
+            and menu.GetPointByName and menu.ClearPoint and menu:GetNumPoints()==2) then return end
+    local _, owner, relative = menu:GetPointByName('TOPLEFT')
+    if owner~=row or relative~='BOTTOMLEFT' then return end
+    -- Keep the quest log's anchor and the menu's measured size and clamping.
+    local point, target, edge = menu:GetPointByName('TOPRIGHT')
+    if not point then point, target, edge = menu:GetPointByName('BOTTOMRIGHT') end
+    if target==row and (edge=='TOPLEFT' or edge=='BOTTOMLEFT') then menu:ClearPoint(point) end
+end
+
 local function refresh()
     if not (M.db and M.db.enabled and M.map and M.map:IsVisible() and padUI()) then
         if live then stop() end
@@ -110,6 +130,9 @@ local function refresh()
     end
     if not hooked and type(QuestLogQuests_Update) == 'function' then
         hooksecurefunc('QuestLogQuests_Update', dirty)
+        for _, name in ipairs({'QuestMapLogTitleButton_CreateContextMenu','QuestMapLogHeaderButton_CreateContextMenu'}) do
+            if type(_G[name])=='function' then hooksecurefunc(name, fixQuestMenu) end
+        end
         if type(QuestInfo_Display)=='function' then
             hooksecurefunc('QuestInfo_Display', function(template,parent,acceptButton,material,mapView)
                 if live and mapView and template==QUEST_TEMPLATE_MAP_REWARDS and MapQuestInfoRewardsFrame
