@@ -886,6 +886,8 @@ local function OnUpdate(_, elapsed)
 	hoverWait = hoverWait - elapsed
 	if hoverWait <= 0 then
 		hoverWait = HOVER_EVERY
+		-- Newer Questie uses one pin on the native canvas, not the individual HBD pins above.
+		mod.SyncPadQuestie(map, canvas, zoom >= QUESTIE_FROM and not dungeon, u, v)
 		local ctl, blocked
 		if x and mod.PadControlAt then ctl, blocked = mod.PadControlAt(x, y) end
 		overWindow = (ctl or blocked) and true or false
@@ -1106,6 +1108,7 @@ local function Hide()
 	-- was never kept)
 	if built and view:IsShown() and mod.RememberView then pcall(mod.RememberView, u, v, zoom) end
 	Enter(nil)
+	mod.ClearPadQuestie()
 	if mod.PadQuestiePaths then pcall(mod.PadQuestiePaths, false) end
 	if mod.DungeonViewShown and mod.DungeonViewShown() and mod.CloseDungeonView then pcall(mod.CloseDungeonView) end
 	for icon in pairs(questieShown) do if icon:GetParent() == questieLayer then icon:Hide() end end
@@ -1162,6 +1165,8 @@ function mod.PadViewDiag()
 		local ok, line = pcall(mod.QuestsPadDiag)
 		ns:Print("%s", ok and line or (ns.T("任务图标：", "Quest icons: ") .. tostring(line)))
 	end
+	local questie = mod.PadQuestieDiag()
+	if questie then ns:Print("Questie: %s", questie) end
 end
 
 -- The waypoint. Blizzard's own, the left stick pressed (GamepadTryPlaceWaypoint), goes where its cursor is

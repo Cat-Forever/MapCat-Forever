@@ -8,6 +8,7 @@
 
 - **双肩键 + 左侧面键**：在原生双肩快捷栏中（含战斗），用地图替换收拔武器。Xbox / Steam Deck 为 LB + RB + X，PS 为 L1 + R1 + □，任天堂布局为 L + R + Y。不会改变单按 X 的操作或永久键位。在 **选项 → 插件 → MapCat** 取消勾选「使用 LB + RB + X 打开地图」，即可保留原操作。
 - 地图标题栏只保留 Questie 的 `Player:` 坐标，隐藏 `Cursor:` 和分隔线。光标旁的实时坐标提示仍可使用。
+- **Questie 图标**：内置手柄地图放大到 2.5 倍起显示，全球视图和独立副本楼层不显示。任务筛选仍由 Questie 控制。使用共享图层的版本（如 12.22.1）可在开图后输入 `/mapcat diag` 查看接入状态。
 - 打开地图，在右侧任务栏推 **右摇杆上下** 或按 **十字键 ↑ / ↓**，按屏幕顺序逐行移动。轻推一次走一行，持续推住会连移，到首尾停止。无需滚动条，短列表同样可用。进入任务详情后，右摇杆仍按原生方式滚动正文。搜索框、可折叠分区和任务各占一个焦点，复选框、任务目标说明和图标不会成为独立行。金色条标出所选任务或分区。
 - 普通开图时以人物当前位置为中心。任务栏自动选中、恢复焦点或刷新列表时，不移动地图。从任务追踪器主动打开任务详情仍定位到该任务。
 - 用十字键或右摇杆选中有地图点的任务，停留约 0.2 秒后地图平滑移到目标。不额外绘制光晕或任务坐标框，原来的任务图标保留。只预览，不修改超级追踪或路标。无精确点时不拿区域中心冒充任务目标。
@@ -51,6 +52,7 @@ MapCat 0.4.2 is a standalone gamepad world map and quest log for WoW Forever 1.6
 
 - Hold both bumpers and press the left face button to open the map (including combat). Disable **Open the map with LB + RB + X** under **Options → AddOns → MapCat** or use `/mapcat shortcut off` to keep the native action. Use `/mapcat shortcut on` to restore it.
 - Move through quests with D-pad up/down or the right stick. Pause to preview a quest without changing your waypoint. B returns to the same row. In details, the right stick scrolls the text; D-pad up/down inspects item rewards and right tries on compatible gear.
+- The built-in map shows Questie icons from 2.5× zoom, with Questie's own filters. For versions using a shared layer (such as 12.22.1), open the map and type `/mapcat diag` to check the connection.
 - D-pad left focuses the map. Pan with the left stick, zoom with the right stick, and press R3 to recenter. D-pad right returns to quests. Zoom in for entrances, flight points, ports and zeppelins. Open a flight master's map on each continent to refresh the current character's learned routes; no flight is required.
 - Type `/mapcat` for help, `/mapcat status` for layer counts, `/mapcat diag` for troubleshooting. In combat the built-in map keeps zoom, pan, R3 recentering, quest previews, coordinates, pins, highlights and unprotected reward layout. Previews require a known location. Changes to the shortcut setting, the dressing room and protected navigation changes wait until out of combat. The add-on never ships player records.
 
