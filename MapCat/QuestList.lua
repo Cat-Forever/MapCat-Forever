@@ -299,6 +299,13 @@ function M.ReleaseRows()
     sync(nil) -- protected changes are deferred until PLAYER_REGEN_ENABLED
 end
 
+-- Core already checks quest-list focus. IsCursorHidden reads GetAlpha on
+-- SmartNavigation, which can be forbidden even with a valid selected row.
+local function hasRowFocus(nav, b)
+    return nav and not nav.isCursorSuspended and index[b]
+        and not (b.IsForbidden and b:IsForbidden()) and b:IsVisible()
+end
+
 function M.UpdateRows(scroll, now)
     M.ClearHUD() -- only the free map cursor has a coordinate readout
     if M.dirty or M.returnQuest then
@@ -309,12 +316,10 @@ function M.UpdateRows(scroll, now)
     restoreQuest(nav,scroll,now)
     if M.returnQuest then return end
     local b = nav and nav.GetCurrentButton and nav:GetCurrentButton()
-    if not index[b] or not b:IsVisible() or (nav.IsCursorHidden and nav:IsCursorHidden()) then
-        M.ClearSelection(); return
-    end
+    if not hasRowFocus(nav, b) then M.ClearSelection(); return end
     local beforeStick = b
     b = stickButton(nav,scroll,b,now)
-    if not index[b] or not b:IsVisible() then M.ClearSelection(); return end
+    if not hasRowFocus(nav, b) then M.ClearSelection(); return end
     local quest = b.questID
     local key = M.idOK(quest) and quest or b.questLogIndex
     -- Consume the request for this specific quest, not the frame (a recycled
