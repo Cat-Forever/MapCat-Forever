@@ -1,8 +1,60 @@
--- R3 operates only on the active controller map. Poll the mapped button, not an
--- override binding: the game still owns the footer, cursor, click and combat UI.
+-- Poll R3 for recentering. Polling alone doesn't consume the native ping binding.
 local _, M = ...
 local T = M.T
 local r3 = GAMEPAD_STICK_RIGHT_PRESS or 'PADRSTICK'
+
+-- Only take the R3 click, never the stick axes or other gamepad buttons. The
+-- native map footer follows canvas focus, unlike the world map window which
+-- stays up in the quest log too. Its child releases R3 even on a combat close.
+local centerKey, keyFailed
+local function prepareCenterKey(parent)
+    local key = CreateFrame('Button', 'MapCatRecenterKey', parent,
+        'SecureHandlerShowHideTemplate,SecureHandlerStateTemplate')
+    key:Hide()
+    key:EnableMouse(false)
+    key:RegisterForClicks('AnyDown','AnyUp')
+    key:SetAttribute('mc-key',r3)
+    key:SetAttribute('_onshow', [[
+        self:SetBindingClick(true,self:GetAttribute('mc-key'),self:GetName(),'LeftButton')
+    ]])
+    key:SetAttribute('_onhide', [[ self:ClearBindings() ]])
+    -- The built-in map also supports recentering in combat. An inactive parent
+    -- keeps this button invisible (and unbound) until the canvas actually opens.
+    key:SetAttribute('_onstate-combat', [[
+        if newstate == 'combat' and self:GetAttribute('mc-combat') then
+            self:Show()
+        else
+            self:Hide()
+        end
+    ]])
+    RegisterStateDriver(key,'combat','[combat] combat; safe')
+    return key
+end
+
+function M.RefreshCenterKey()
+    if not M.map or keyFailed or M.Locked() then return end
+    if not centerKey then
+        if not M.db.enabled then return end
+        local footer = M.map.worldMapFooter
+        local parent = (footer and footer.inputLegend) or M.map.ScrollContainer.gamepadOverlayFrame
+        if not parent or (parent.IsForbidden and parent:IsForbidden()) then return end
+        local ok, key = pcall(prepareCenterKey,parent)
+        if not ok then
+            keyFailed, M.lastError = true, 'R3: '..tostring(key)
+            return
+        end
+        centerKey = key
+    end
+    centerKey:SetAttribute('mc-combat', M.atlas ~= nil and M.db.enabled)
+    if not M.db.enabled then centerKey:Hide() end
+end
+
+local function takeCenterKey(on)
+    if M.Locked() then return end
+    if on and not centerKey then M.RefreshCenterKey() end
+    if centerKey and centerKey:IsShown() ~= on then centerKey:SetShown(on) end
+end
+
 local index, previous
 local function readButton()
     if not C_GamePad or not C_GamePad.GetDeviceMappedState or not C_GamePad.ButtonBindingToIndex then return end
@@ -106,6 +158,7 @@ end
 M.HideTryHint = hideTry
 
 function M.ResetCenter()
+    takeCenterKey(false)
     removeHint()
     previous, index = nil, nil
     if M.atlas then M.atlas.r3Held = false end
@@ -147,6 +200,8 @@ function M.CenterTick(v,now)
     end
     local down = readButton()
     if down == nil then M.ResetCenter(); return end
+    -- Let an R3 press begun outside the map finish on its original binding.
+    if not down then takeCenterKey(true) end
     local pressed = down and previous==false
     previous = down
     if M.atlas then

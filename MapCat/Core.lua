@@ -130,6 +130,7 @@ local function attach()
     if M.map or not (M.db and map and map.ScrollContainer) then return end
     M.map = map
     M.MakeHUD(map)
+    M.RefreshCenterKey()
     M.PrepareHighlight(_G.QuestScrollFrame)
     M.PrepareRewardClip()
     local border = map.BorderFrame
@@ -168,7 +169,7 @@ local function set(key, value)
         return
     end
     M.db[key] = value and true or false
-    if key == 'enabled' then M.ActivateAtlas(); M.RefreshShortcut() end
+    if key == 'enabled' then M.ActivateAtlas(); M.RefreshShortcut(); M.RefreshCenterKey() end
     M.ClearSelection(); M.ClearHUD(); refresh()
     if live and key=='preview' and value then M.RequestQuestPreview() end
 end
@@ -259,8 +260,9 @@ driver:SetScript('OnEvent', function(_, event, name)
         loggedIn = true
         M.ActivateAtlas(); attach(); registerMenu(); registerSettings()
     elseif event == 'INPUT_DEVICE_INTERFACE_TRANSITION' then
-        C_Timer.After(0, function() M.ActivateAtlas(); refresh() end)
+        C_Timer.After(0, function() M.ActivateAtlas(); M.RefreshCenterKey(); refresh() end)
     elseif event == 'PLAYER_REGEN_ENABLED' then
+        C_Timer.After(0, M.RefreshCenterKey)
         if not wasList then M.ReleaseRows() end
         if not live then M.ReleaseRewards() end
         dirty()
