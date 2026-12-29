@@ -156,6 +156,11 @@ function M.ShowTryHint(footer)
     if not pcall(showTry,footer) then hideTry() end
 end
 M.HideTryHint = hideTry
+local showSort,hideSort = makeHint('MapCatSort', GAMEPAD_DPAD_RIGHT or 'PADDRIGHT', T('按等级排序', 'Sort by Level'), GAMEPAD_DPAD_LEFT or 'PADDLEFT')
+function M.ShowSortHint(footer)
+    if not pcall(showSort,footer) then hideSort() end
+end
+M.HideSortHint = hideSort
 
 function M.ResetCenter()
     takeCenterKey(false)

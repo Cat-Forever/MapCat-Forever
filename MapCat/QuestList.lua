@@ -86,6 +86,113 @@ local function watchJump(b,dir)
     SmartNavigation_RegisterOutgoingDirNavCallback(b,dir,M.RequestQuestPreview)
 end
 
+-- Sort the native tracker, not the map's category list. Camelot displays
+-- difficultyLevel in the quest title. Equal levels keep their watch order.
+local function sortWatches()
+    local q, super = C_QuestLog, C_SuperTrack
+    local T = M.T
+    local count = q.GetNumQuestWatches()
+    if count<2 then return T('追踪任务不足两项。','Fewer than two watched quests.') end
+    if QuestUtil and QuestUtil.CanRemoveQuestWatch and not QuestUtil.CanRemoveQuestWatch() then
+        return T('当前不能调整任务追踪。','Cannot change quest watches right now.')
+    end
+    local seen, order = {}, {}
+    for i=1,count do
+        local id = q.GetQuestIDForQuestWatchIndex(i)
+        local level = M.idOK(id) and q.GetQuestDifficultyLevel(id)
+        if not M.idOK(level) or seen[id] or (q.IsQuestDisabledForSession and q.IsQuestDisabledForSession(id)) then
+            return T('有任务暂不可用，未调整追踪。','Quest data unavailable; tracking unchanged.')
+        end
+        seen[id] = true
+        order[i] = {id=id,level=level,index=i}
+    end
+    table.sort(order,function(a,b)
+        if a.level==b.level then return a.index<b.index end
+        return a.level<b.level
+    end)
+
+    -- Keep the longest prefix already in relative order. Moving each of the
+    -- remaining watches to the tail requires only one remove/add pair per ID.
+    local first=2
+    while first<=count and order[first-1].index<order[first].index do first=first+1 end
+    if first>count then return T('追踪任务已按等级排列。','Already sorted by level.') end
+    local focus = super.GetSuperTrackedQuestID()
+    local pending
+    local function move(i)
+        local id = order[i].id
+        if M.Locked() or q.GetNumQuestWatches()~=count or q.GetQuestWatchType(id)==nil then return false end
+        pending=id
+        if not q.RemoveQuestWatch(id) or M.Locked() or not q.AddQuestWatch(id) then return false end
+        if q.GetNumQuestWatches()~=count or q.GetQuestWatchType(id)==nil then return false end
+        pending=nil
+        return true
+    end
+    local function apply()
+        if not move(first) then return false end
+        -- Some clients insert at the head. Detect that on the first move and
+        -- build the order backwards instead of cancelling the entire list.
+        if q.GetQuestIDForQuestWatchIndex(count)==order[first].id then
+            for i=first+1,count do
+                if not move(i) or q.GetQuestIDForQuestWatchIndex(count)~=order[i].id then return false end
+            end
+        elseif q.GetQuestIDForQuestWatchIndex(1)==order[first].id then
+            for i=count,1,-1 do
+                if q.GetQuestIDForQuestWatchIndex(1)~=order[i].id then
+                    if not move(i) or q.GetQuestIDForQuestWatchIndex(1)~=order[i].id then return false end
+                end
+            end
+        end
+        for i,item in ipairs(order) do
+            if q.GetQuestIDForQuestWatchIndex(i)~=item.id then return false end
+        end
+        return true
+    end
+    local ok,sorted = pcall(apply)
+    if not ok then M.lastError=tostring(sorted) end
+    -- Watch changes can synchronously rebuild the log. Never retain a quest
+    -- button or touch a different watch to make room for a failed addition.
+    if pending and not M.Locked() and q.GetQuestWatchType(pending)==nil then pcall(q.AddQuestWatch,pending) end
+    M.dirty=true
+    if M.idOK(focus) and not M.Locked() and super.GetSuperTrackedQuestID()~=focus then
+        pcall(super.SetSuperTrackedQuestID,focus)
+    end
+    if pending and q.GetQuestWatchType(pending)==nil then
+        return T('未能恢复追踪，请手动追踪任务 ID：','Please re-track quest ID: ')..pending
+    end
+    if M.idOK(focus) and super.GetSuperTrackedQuestID()~=focus then
+        return T('请检查追踪栏，未能恢复任务焦点。','Check the tracker; quest focus could not be restored.')
+    end
+    if not ok or not sorted then return T('未能按等级排序，请检查追踪栏。','Could not sort; check the quest tracker.') end
+    return T('已按等级从低到高排列追踪任务：','Watched quests sorted by level: ')..count
+end
+
+local hookedNav, onDirection, sortArmed
+local function cancelSort()
+    sortArmed=nil
+    if M.HideSortHint then M.HideSortHint() end
+end
+local function watchDirections(nav)
+    if not (nav and nav.HandleNavigationInput and hooksecurefunc) then return false end
+    if hookedNav~=nav then
+        if not pcall(hooksecurefunc,nav,'HandleNavigationInput',onDirection) then return false end
+        hookedNav=nav
+    end
+    return true
+end
+local function canSort(nav, b)
+    local map, scroll = M.map, _G.QuestScrollFrame
+    if not (b and index[b] and links[b] and links[b].right and M.db.enabled and M.hud:IsShown()
+        and not M.Locked() and not M.returnQuest and map:IsVisible() and map:IsQuestFocused()
+        and scroll and scroll:IsVisible() and not nav.isCursorSuspended
+        and nav.activeInfo and nav.activeInfo.frame==map and usable(b) and b:IsVisible()
+        and b['smartNavigationOverride-'..SMART_NAV_INPUT_DIRECTION.RIGHT.dirKey]==true) then return false end
+    if (map.questLogFooter and map.questLogFooter.isShown==false)
+        or (scroll.SearchBox and scroll.SearchBox.HasFocus and scroll.SearchBox:HasFocus())
+        or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then return false end
+    local manager = Menu and Menu.GetManager and Menu.GetManager()
+    return not (manager and manager.IsAnyMenuOpen and manager:IsAnyMenuOpen())
+end
+
 local function sync(scroll)
     local dir = SMART_NAV_INPUT_DIRECTION
     if not (dir and dir.UP and dir.DOWN) then return end
@@ -96,10 +203,15 @@ local function sync(scroll)
     end
     if M.Locked() or not (SmartNavigation_AddJumpNavigationOverride
           and SmartNavigation_ClearJumpNavigationOverridesInDirection) then return end
+    local q, super = C_QuestLog, C_SuperTrack
+    local sortRight = scroll and dir.RIGHT and q and q.GetNumQuestWatches and q.GetQuestIDForQuestWatchIndex
+        and q.GetQuestDifficultyLevel and q.GetQuestWatchType and q.AddQuestWatch and q.RemoveQuestWatch
+        and super and super.GetSuperTrackedQuestID and super.SetSuperTrackedQuestID and watchDirections(_G.SmartNavigation)
     for b, own in pairs(links) do
         if not index[b] then
             jump(b, 'up', dir.UP, nil, own)
             jump(b, 'down', dir.DOWN, nil, own)
+            if own.right then jump(b, 'right', dir.RIGHT, nil, own) end
             align(nil, b, own)
             links[b] = nil
         end
@@ -111,6 +223,7 @@ local function sync(scroll)
         -- a clear button, checkbox, scrollbar, POI, or the next quest's text.
         jump(b, 'up', dir.UP, rows[i-1] or true, own)
         jump(b, 'down', dir.DOWN, rows[i+1] or true, own)
+        if sortRight or own.right then jump(b, 'right', dir.RIGHT, sortRight, own) end
         align(scroll, b, own)
     end
 end
@@ -285,6 +398,7 @@ local function restoreQuest(nav,scroll,now)
 end
 
 function M.ClearSelection()
+    cancelSort()
     releaseStick()
     requestedQuest = nil
     selected, selectedKey, selectedIndex, retryAt = nil, nil, nil, nil
@@ -314,12 +428,13 @@ function M.UpdateRows(scroll, now)
     end
     local nav = _G.SmartNavigation
     restoreQuest(nav,scroll,now)
-    if M.returnQuest then return end
+    if M.returnQuest then cancelSort(); return end
     local b = nav and nav.GetCurrentButton and nav:GetCurrentButton()
     if not hasRowFocus(nav, b) then M.ClearSelection(); return end
     local beforeStick = b
     b = stickButton(nav,scroll,b,now)
     if not hasRowFocus(nav, b) then M.ClearSelection(); return end
+    if canSort(nav,b) then M.ShowSortHint(M.map.questLogFooter) else cancelSort() end
     local quest = b.questID
     local key = M.idOK(quest) and quest or b.questLogIndex
     -- Consume the request for this specific quest, not the frame (a recycled
@@ -371,7 +486,6 @@ local REWARD_CHROME = 62 -- QuestMapFrame_ShowQuestDetails: 52 above, 10 below
 
 -- Do not modify the game's binding stack. While an actual item has focus,
 -- reserve the right edge of that one button and observe native input pairs.
-local hookedNav
 local function focusedItem(s)
     local nav,map = s.nav,M.map
     if not (nav and nav.activeInfo and nav.activeInfo.frame==map and not nav.isCursorSuspended
@@ -396,7 +510,27 @@ local function dressLink(b)
     if link and C_Item.IsDressableItemByID(link) then return link end
 end
 
-local function onDirection(nav,down,dir)
+onDirection = function(nav,down,dir)
+    -- A press that only returned from the map (or entered reward mode)
+    -- must not also sort. Native navigation repeats, but releases only once.
+    local armed = sortArmed
+    sortArmed=nil
+    if nav==hookedNav and (down or armed) and dir==SMART_NAV_INPUT_DIRECTION.RIGHT
+            and M.hud and M.hud:IsShown() and M.map:IsQuestFocused() and not M.Locked() then
+        local b = nav:GetCurrentButton()
+        if canSort(nav,b) then
+            if down then sortArmed=b
+            elseif armed==b then
+                local ok,result=pcall(sortWatches)
+                if not ok then
+                    M.lastError=tostring(result)
+                    result=M.T('追踪排序失败，请检查追踪栏。','Sort failed; check the quest tracker.')
+                end
+                print('|cffffcd73MapCat|r  '..result)
+            end
+            return
+        end
+    end
     local s = rewards
     if not s or not s.tryButton or nav~=s.nav then return end
     if dir~=SMART_NAV_INPUT_DIRECTION.RIGHT then
@@ -440,10 +574,7 @@ local function updateTryOn(s)
         local ok,link = pcall(dressLink,b)
         if not ok or not link then dropTryOn(s); return end
         if s.tryLink~=link then s.armed=nil end
-        if hookedNav~=s.nav then
-            if not pcall(hooksecurefunc,s.nav,'HandleNavigationInput',onDirection) then return end
-            hookedNav=s.nav
-        end
+        if not watchDirections(s.nav) then return end
         local own = s.links[b]
         jump(b,'right',SMART_NAV_INPUT_DIRECTION.RIGHT,true,own)
         if not own.right then dropTryOn(s); return end
