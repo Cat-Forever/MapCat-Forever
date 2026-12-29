@@ -4,8 +4,8 @@
 --                 and the zone and position under the cursor (any zone, not just the one shown)
 --   zone levels   the hover label adds a zone's level range (coloured by your
 --                 level; Data/Levels.lua)
---   moving fade   how far the map fades while you move (0: not at all); ours, not the
---                 game's (its mapFade CVar is held off): smooth, never under the mouse
+--   moving fade   the desktop map respects mouse hover; the built-in gamepad
+--                 view fades to half opacity without changing the game's mapFade CVar
 -- And other addons' pins through HereBeDragons (Questie's, TomTom's, gatherers' ...): on a zone
 -- map they only show that zone's own; the stitched map shows the neighbours too, so theirs come along.
 --------------------------------------------------------------------------------
@@ -866,11 +866,18 @@ end
 local FADE_RATE = 6             -- the fade's approach, per second
 local fader = CreateFrame("Frame")
 fader:Hide()
+local padMap                     -- PadView skips SetupExtras; leave the desktop map and its CVars alone
 local faded, ours = 1, false
 local function SetFade(a)
+	local target = map or padMap
 	ours = true
-	map:SetAlpha(a)
+	target:SetAlpha(a)
 	ours = false
+end
+local function StopFade()
+	fader:Hide()
+	faded = 1
+	SetFade(1)
 end
 fader:SetScript("OnUpdate", function(_, elapsed)
 	local moving = false
@@ -882,23 +889,42 @@ fader:SetScript("OnUpdate", function(_, elapsed)
 		local m = IsPlayerMoving()
 		moving = not ns.Safe.IsSecret(m) and m and true or false
 	end
-	-- (the mouse over the map holds it solid, but not while steering with it: the cursor's hidden then,
-	-- its last place left over a big map, so the map hardly ever faded: #69)
-	local over = map:IsMouseOver() and not (IsMouselooking and IsMouselooking())
-	local want = (moving and not (over or mod.PadCursor())) and 1 - (mod.db.moveFade or 0) or 1
+	local want = 1
+	if moving and map then
+		local over = map:IsMouseOver() and not (IsMouselooking and IsMouselooking())
+		if not (over or mod.PadCursor()) then want = 1 - (mod.db.moveFade or 0) end
+	elseif moving then
+		-- A hidden mouse or the pad's soft cursor can stay over the map throughout a run.
+		want = 0.5
+	end
 	if math.abs(faded - want) < 0.005 then
 		faded = want
 	else
 		faded = faded + (want - faded) * math.min(1, elapsed * FADE_RATE)
 	end
-	if math.abs(map:GetAlpha() - faded) > 0.001 then SetFade(faded) end
+	local alpha = (map or padMap):GetAlpha()
+	if not ns.Safe.IsSecret(alpha) and math.abs(alpha - faded) > 0.001 then SetFade(faded) end
 end)
--- Blizzard's own movement fader (PlayerMovementFrameFader) sets the map's alpha every frame while you move,
--- toward full (the game's fade is held off while ours runs): it faded for a moment, then came back. Ours is
--- put straight back over it
+-- PlayerMovementFrameFader can write full opacity every frame after a movement
+-- event. Keep our fade regardless of which OnUpdate runs first.
 local function KeepFade(self, a)
-	if ours or not fader:IsShown() or math.abs((a or 1) - faded) <= 0.001 then return end
+	if ours or not fader:IsShown() or ns.Safe.IsSecret(a) or math.abs((a or 1) - faded) <= 0.001 then return end
 	SetFade(faded)
+end
+
+-- MapCat: start even if already running. Don't replace Blizzard's deferred
+-- registration: the native map must still handle closing and input changes.
+function mod.OnPadView(shown)
+	if map then return end  -- SetupExtras owns the desktop fader
+	if shown then
+		if not padMap then
+			padMap = _G.WorldMapFrame
+			hooksecurefunc(padMap, "SetAlpha", KeepFade)
+		end
+		fader:Show()
+	elseif fader:IsShown() then
+		StopFade()
+	end
 end
 
 -- the frame rate capped while the map shows (Map frame rate cap): a big map is many layers over the
@@ -1330,7 +1356,7 @@ end
 function mod:SetupExtras(worldMap)
 	map, sc = worldMap, worldMap.ScrollContainer
 	map:HookScript("OnShow", function() fader:SetShown((mod.db.moveFade or 0) > 0) ApplyFpsCap() end)
-	map:HookScript("OnHide", function() fader:Hide() faded = 1 SetFade(1) ApplyFpsCap() end)
+	map:HookScript("OnHide", function() StopFade() ApplyFpsCap() end)
 	-- (and round you again: the view it closed on can be another place's, and the opening is centred on
 	-- you. Around.mapID cleared: a closing in the middle of the let-go left that set part held)
 	map:HookScript("OnHide", function()
