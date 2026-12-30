@@ -32,8 +32,8 @@
 -- log beside the map has the view go to its icon. Not yet: the quest log's quest areas.
 --------------------------------------------------------------------------------
 
-local _, ns = ...
-ns = ns.atlas
+local _, M = ...
+local ns = M.atlas
 if not ns then return end  -- MapCat: an external OpenMap is already loaded.
 local S = ns.MapStitch
 local mod = ns:GetModule("worldmap")
@@ -146,6 +146,26 @@ local function Cursor()
 	return (l + w / 2) * es, (b + h / 2) * es
 end
 
+-- NavigateToGamepadCursor runs before our hook. A map change underneath the view
+-- calls SoftCursor:RefreshBounds(), centering it even when Step ignores the press.
+-- Undo only that reset, synchronously, so the next frame still hits the entrance.
+local function RestoreEntranceCursor()
+	local soft = _G.SoftCursor
+	if not lastX or not M.CanArrange(soft) then return end
+	local x, y = Cursor()
+	if not x or (x == lastX and y == lastY) then return end
+	local bounds = soft.bounds
+	if not (bounds and bounds.GetCenter and bounds.ClampPointInBounds) then return end
+	local cx, cy = bounds:GetCenter()
+	local scale = soft:GetEffectiveScale()
+	if not ns.Safe.Finite(cx, cy, scale) or scale <= 0 then return end
+	if math.abs(x - cx * scale) > 1 or math.abs(y - cy * scale) > 1 then return end
+	local px, py = bounds:ClampPointInBounds(lastX / scale, lastY / scale)
+	if not ns.Safe.Finite(px, py) then return end
+	soft:ClearAllPoints()
+	soft:SetPoint("CENTER", UIParent, "BOTTOMLEFT", px, py)
+end
+
 --------------------------------------------------------------------------------
 -- The view
 --------------------------------------------------------------------------------
@@ -232,9 +252,11 @@ local function Step(inward)
 		mod.CloseMenu()
 		return
 	end
-	-- (the icon under the cursor pressed. One marked as having nothing to press (openmapNoPress, and no
-	-- OnClick given it) lets A through: the zone under it is zoomed into, as beside it)
-	if inward and hovered and hovered:IsVisible() and not (hovered.openmapNoPress and not hovered.OnClick) then return Press(hovered) end
+	if inward and hovered and hovered:IsVisible() then
+		-- Consume A on entrances before either the pin action or the zone zoom below.
+		if hovered.instances then return RestoreEntranceCursor() end
+		if not hovered.openmapNoPress or hovered.OnClick then return Press(hovered) end
+	end
 	local cu, cv
 	if lastX then cu, cv = WorldAt(Offset(lastX, lastY)) else cu, cv = u, v end
 	local chain = S.ChainAt(cu, cv)
@@ -767,9 +789,8 @@ local function Enter(pin)
 	end
 end
 
--- an icon pressed (A, or a click): its own click, but for what would change Blizzard's map (a
--- dungeon's map, Zephras Isle's): that's OpenMap's doing then, which taints the Gamepad UI. A
--- dungeon's entrance is zoomed to instead, its tooltip kept up
+-- An icon pressed (A, or a click). Dungeon entrances reach here only on mouse clicks.
+-- Keep changes to Blizzard's underlying map out of the Gamepad UI.
 function Press(pin)
 	-- your map pin: its card, as a click opens it (its note, colour, Follow, Share ...)
 	local p = pin.data
@@ -1347,11 +1368,11 @@ local function Setup()
 		drag = nil
 		if (d and d.moved) or (button ~= "LeftButton" and button ~= "RightButton") then return end
 		if button == "RightButton" and (ns.r3Held or GetTime() < (ns.r3ClickUntil or 0)) then return end
+		local h, padX, padY = hovered, lastX, lastY
 		lastX, lastY = GetCursorPosition()
-		local h = hovered
 		hovered = nil          -- (the pad's icon isn't the mouse's; OpenMap's icons take their own clicks)
 		Step(button == "LeftButton")
-		hovered = h
+		hovered, lastX, lastY = h, padX, padY
 	end)
 	map:HookScript("OnShow", function() if On() then Show() end end)
 	map:HookScript("OnHide", function() if view:IsShown() then Hide() end end)

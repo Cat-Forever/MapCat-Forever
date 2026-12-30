@@ -1414,8 +1414,7 @@ local function Preload(pin)
 	end
 end
 
-local function Enter(pin)
-	Preload(pin)
+local function Enter(pin, motion)
 	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
 	for _, inst in ipairs(pin.instances) do
 		GameTooltip:AddDoubleLine(S.InstanceName(inst), (Range(inst) or "") .. (inst[3] and ("  " .. L["Raid"]) or ""), 1, 0.82, 0, 1, 1, 1)
@@ -1423,6 +1422,9 @@ local function Enter(pin)
 	local one = #pin.instances == 1 and pin.instances[1]
 	local bosses = one and (Places().bosses or {})[one[1]]
 	if bosses and #bosses > 0 then GameTooltip:AddLine(L["%d bosses"]:format(#bosses), 0.8, 0.8, 0.8) end
+	-- PadView calls OnEnter(pin, false) for the controller. Entrances ignore A.
+	if motion == false and PadView() then return GameTooltip:Show() end
+	Preload(pin)
 	if not MapsOn() then
 		GameTooltip:AddLine(Gold(#pin.instances == 1 and L["Click: see what's inside"] or L["Click: pick one"]), 0.6, 0.6, 0.6)
 	elseif one then

@@ -18,7 +18,8 @@
 - 在地图任务详情选中可试穿的装备时，原生底栏显示 **→ 试穿**。非战斗时按十字键右，在原生试衣间预览当前装备；不选择或领取奖励。普通物品、经验和金币不接管右键。
 - 在任务详情按 **B**，按任务 ID 恢复刚才查看的那一行及滚动位置，不触发第二次地图预览。
 - 按 **←** 从任务栏或详情进入地图。左摇杆移动原生光标，靠边平移；右摇杆上下缩放。坐标条只显示区域名和 X/Y 百分比。等级保留在地图上方的区域名和副本图标处。即使光标静止，缩放和拖动也会重新换算。悬停在可识别的飞行点、副本入口、船只或飞艇上可显示额外提示。
-- **→** 返回原生任务栏；全屏时先按 **↑** 恢复窗口。A、X、B、按下左摇杆等操作仍由原生界面和当前地图引擎处理。坐标条不会自己落针。
+- 内置世界地图上，对准副本或团队副本入口按 **A** 不执行任何操作，地图位置和缩放保持不变。仍可用鼠标左键点击入口查看详情。
+- **→** 返回原生任务栏；全屏时先按 **↑** 恢复窗口。X、B、按下左摇杆等操作仍由原生界面和当前地图引擎处理。坐标条不会自己落针。
 
 - **按下右摇杆 R3** 在地图导航时将玩家移到视图中央，保持当前缩放，不改变路标或任务追踪。提示位于原生底部操作栏内。内置地图在战斗中也能回中；角色位置不可读时保持原视图。在任务栏、菜单和副本楼层不接管 R3。也可输入 `/mapcat center`。
 - 未定位到具体区域时不显示光标坐标，不用艾泽拉斯或大陆百分比代替。即使关掉坐标提示，R3 仍可定位。
@@ -59,6 +60,7 @@ MapCat 0.4.2 is a standalone gamepad world map and quest log for WoW Forever 1.6
 - Move through quests with D-pad up/down or the right stick. Pause to preview a quest without changing your waypoint. B returns to the same row. In details, the right stick scrolls the text; D-pad up/down inspects item rewards and right tries on compatible gear.
 - The built-in map shows Questie icons from 2.5× zoom, with Questie's own filters. For versions using a shared layer (such as 12.22.1), open the map and type `/mapcat diag` to check the connection.
 - D-pad left focuses the map. Pan with the left stick, zoom with the right stick, and press R3 to recenter. D-pad right returns to quests. Zoom in for entrances, flight points, ports and zeppelins. Open a flight master's map on each continent to refresh the current character's learned routes; no flight is required.
+- On the built-in world map, pressing A over a dungeon or raid entrance does nothing. Left-click the entrance with the mouse to open its details.
 - Type `/mapcat` for help, `/mapcat status` for layer counts, `/mapcat diag` for troubleshooting. In combat the built-in map keeps zoom, pan, R3 recentering, quest previews, coordinates, pins, highlights and unprotected reward layout. Previews require a known location. Changes to the shortcut setting, the dressing room and protected navigation changes wait until out of combat. The add-on never ships player records.
 
 ## 项目与鸣谢
