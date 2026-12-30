@@ -5,7 +5,7 @@
 --   zone levels   the hover label adds a zone's level range (coloured by your
 --                 level; Data/Levels.lua)
 --   moving fade   the desktop map respects mouse hover; the built-in gamepad
---                 view fades to half opacity without changing the game's mapFade CVar
+--                 view uses MapCat's slider without changing the game's mapFade CVar
 -- And other addons' pins through HereBeDragons (Questie's, TomTom's, gatherers' ...): on a zone
 -- map they only show that zone's own; the stitched map shows the neighbours too, so theirs come along.
 --------------------------------------------------------------------------------
@@ -895,7 +895,7 @@ fader:SetScript("OnUpdate", function(_, elapsed)
 		if not (over or mod.PadCursor()) then want = 1 - (mod.db.moveFade or 0) end
 	elseif moving and not ns.Safe.Call(UnitOnTaxi, "player") then
 		-- Ignore cursor hover while steering, but keep the map readable on flight paths.
-		want = 0.5
+		want = ns.padMoveAlpha or 0.5
 	end
 	if math.abs(faded - want) < 0.005 then
 		faded = want

@@ -166,8 +166,17 @@ local function attach()
     refresh()
 end
 
-local shortcutSetting, loggedIn
+local shortcutSetting, fadeSetting, loggedIn
 local shortcutLabel = T('使用 LB + RB + X 打开地图', 'Open the map with LB + RB + X')
+local fadeLabel = T('移动时地图透明度', 'Map transparency while moving')
+local FADE_DEFAULT, FADE_MAX, FADE_STEP = 50, 90, 5
+local function applyFade(value)
+    value = tonumber(value)
+    if not (value and value >= 0 and value <= FADE_MAX) then value = FADE_DEFAULT end
+    M.db.moveFadePercent = math.floor(value / FADE_STEP + .5) * FADE_STEP
+    -- The slider measures transparency; the renderer needs the remaining opacity.
+    M.atlas.padMoveAlpha = 1 - M.db.moveFadePercent / 100
+end
 local function applyShortcut(value)
     M.db.shortcut = value == true
     M.RefreshShortcut()
@@ -184,6 +193,17 @@ local function registerSettings()
     Settings.CreateCheckbox(category, shortcutSetting, T(
         '双肩键 + 左侧面键打开地图（PS：L1 + R1 + □，任天堂：L + R + Y）。支持战斗中开图。取消勾选保留原按键，战斗中更改将在脱战后生效。',
         'Both bumpers + left face button (PS: L1 + R1 + Square; Nintendo: L + R + Y). Works in combat. Uncheck to keep the native binding. Changes made in combat apply after combat.'))
+    if M.atlas and Settings.VarType.Number and Settings.CreateSliderOptions and Settings.CreateSlider then
+        fadeSetting = Settings.RegisterProxySetting(category, 'MAPCAT_MOVE_FADE', Settings.VarType.Number,
+            fadeLabel, FADE_DEFAULT, function() return M.db.moveFadePercent end, applyFade)
+        local options = Settings.CreateSliderOptions(0, FADE_MAX, FADE_STEP)
+        if options.SetLabelFormatter and MinimalSliderWithSteppersMixin and MinimalSliderWithSteppersMixin.Label then
+            options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(v) return ('%.0f%%'):format(v) end)
+        end
+        Settings.CreateSlider(category, fadeSetting, options, T(
+            '数值越高，移动时越容易看清地图后方的路。设为 0% 可关闭淡化。停步或乘坐飞行路线时，地图始终不透明。',
+            'Higher values reveal more of the world behind the map. Set to 0% to disable fading. The map stays opaque while stopped or on a flight path.'))
+    end
     Settings.RegisterAddOnCategory(category)
 end
 local function set(key, value)
@@ -233,6 +253,17 @@ SlashCmdList.MAPCAT = function(text)
         else say('/mapcat shortcut [on|off]'); return end
         say(shortcutLabel..': '..flag(M.db.shortcut))
         return
+    elseif cmd == 'fade' then
+        if not M.atlas then say(T('移动透明度仅适用于 MapCat 内置地图。', 'This setting only applies to the built-in MapCat map.')); return end
+        if arg ~= '' then
+            local value = tonumber(arg)
+            if not value or value < 0 or value > FADE_MAX or value % FADE_STEP ~= 0 then
+                say(T('/mapcat fade 0–90（每档 5）', '/mapcat fade 0–90 (steps of 5)')); return
+            end
+            if fadeSetting then fadeSetting:SetValue(value, true) else applyFade(value) end
+        end
+        say(fadeLabel..': '..M.db.moveFadePercent..'%')
+        return
     elseif cmd == 'preview' or cmd == 'coords' or cmd == 'stick' then set(cmd, not M.db[cmd])
     elseif cmd == 'center' then
         if not (live and M.map:IsCanvasGamepadFocus() and M.CenterPlayer(M.ReadView())) then
@@ -254,6 +285,7 @@ SlashCmdList.MAPCAT = function(text)
         return
     elseif cmd ~= 'status' then
         say(T('/mapcat shortcut on 或 off · 开关地图快捷键', '/mapcat shortcut on or off: toggle the map shortcut'))
+        if M.atlas then say('/mapcat fade 0–90 · '..fadeLabel..': '..M.db.moveFadePercent..'%') end
         if M.db.shortcut then say(T('LB + RB + X / L1 + R1 + □ 打开地图（含战斗）', 'LB + RB + X / L1 + R1 + Square: open map (including combat)')) end
         say(T('右摇杆或 ↑↓ 选择任务   ← 地图   → 任务栏   左摇杆移动   地图上右摇杆缩放   R3 定位自己', 'Right stick or Up/Down: quests   Left: map   Right: quests   Left stick: pan   Right stick: zoom   R3: recenter'))
         say(T('任务详情：↑↓ 查看奖励   → 试穿装备   右摇杆滚动正文   B 返回原任务', 'Details: Up/Down: rewards   Right: try on gear   Right stick: scroll text   B: return to the same quest'))
@@ -274,6 +306,7 @@ driver:SetScript('OnEvent', function(_, event, name)
         if name == addon then
             if type(MapCatDB) ~= 'table' then MapCatDB = {} end
             M.db = MapCatDB
+            if M.atlas then applyFade(M.db.moveFadePercent) end
             for _, key in ipairs({'enabled','preview','coords','stick','shortcut'}) do
                 if M.db[key] == nil then M.db[key] = true end
             end

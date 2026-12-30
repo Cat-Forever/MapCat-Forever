@@ -16,6 +16,8 @@
 
 在「选项 → 插件 → MapCat」取消勾选「使用 LB + RB + X 打开地图」，或输入 `/mapcat shortcut off`，即可保留原生操作。`/mapcat shortcut on` 恢复。界面自动跟随中英文客户端。
 
+内置手柄地图可在同一页调整「移动时地图透明度」（0%–90%，默认 50%）。输入 `/mapcat fade 0` 可关闭淡化。停步或乘坐飞行路线时地图始终不透明。
+
 ## 拿起手柄
 
 | 在哪里 | 操作 | 效果 |
@@ -39,6 +41,8 @@ MapCat is a gamepad map and quest log add-on for **WoW Forever 1.60.1**. It keep
 The full build includes hand-drawn dungeon floors, ocean chart textures and terrain fills. Download the [repository ZIP](https://github.com/Cat-Forever/MapCat-Forever/archive/refs/heads/main.zip) and copy just the inner `MapCat` folder into `_forever_/Interface/AddOns/`. Restart the client, enable MapCat and select the native gamepad UI. OpenMap is not required. Questie is optional. Turn off **Open the map with LB + RB + X** under Options → AddOns → MapCat or use `/mapcat shortcut off` to retain the native action. Use `/mapcat shortcut on` to restore it.
 
 Open the map in or out of combat with both bumpers and the left face button. Move through quests with D-pad up/down or the right stick. Press left for the map, use the right stick to zoom, and click R3 to recenter. On a quest detail page, the right stick scrolls text, up/down selects rewards, and right previews dressable gear. B restores the original quest row. The built-in map, R3, quest previews and visual overlays stay active in combat when location data is available. Protected navigation changes and try-on remain out of combat only. Visit a flight master on each continent to populate that character’s flight list.
+
+Adjust **Map transparency while moving** under Options → AddOns → MapCat (0–90%, default 50%). Use `/mapcat fade 0` to disable fading. The built-in gamepad map stays opaque when stopped or on a flight path.
 
 ## Packaging and credits
 

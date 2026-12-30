@@ -12,7 +12,7 @@
 - **Questie 图标**：内置手柄地图放大到 2.5 倍起显示，全球视图和独立副本楼层不显示。任务筛选仍由 Questie 控制。使用共享图层的版本（如 12.22.1）可在开图后输入 `/mapcat diag` 查看接入状态。
 - 打开地图，在右侧任务栏推 **右摇杆上下** 或按 **十字键 ↑ / ↓**，按屏幕顺序逐行移动。轻推一次走一行，持续推住会连移，到首尾停止。无需滚动条，短列表同样可用。进入任务详情后，右摇杆仍按原生方式滚动正文。搜索框、可折叠分区和任务各占一个焦点，复选框、任务目标说明和图标不会成为独立行。金色条标出所选任务或分区。
 - 普通开图时以人物当前位置为中心。任务栏自动选中、恢复焦点或刷新列表时，不移动地图。从任务追踪器主动打开任务详情仍定位到该任务。
-- **移动时半透明**：步行、跑步、自动跑或骑马移动时，内置手柄地图淡到 50% 不透明度。停步或乘坐飞行路线时，地图恢复全不透明。隐藏鼠标的位置和地图光标的移动不影响淡化，也不修改键鼠地图的设置。
+- **移动时地图透明度**：在 **选项 → 插件 → MapCat** 中调整内置手柄地图的透明度（0%–90%，每档 5%，默认 50%）。数值越高，越容易看清地图后方的路；0% 关闭淡化。步行、跑步、自动跑和骑马时生效，停步或乘坐飞行路线时地图始终不透明。不影响键鼠地图。
 - 用十字键或右摇杆选中有地图点的任务，停留约 0.2 秒后地图平滑移到目标。不额外绘制光晕或任务坐标框，原来的任务图标保留。只预览，不修改超级追踪或路标。无精确点时不拿区域中心冒充任务目标。
 - 地图任务详情保留原生分组与提示，物品单列左对齐，占满奖励栏，名称使用原生左边距。右侧小字显示装备部位和类型（如「双手 剑」「腰带 布甲」）。名称过长时优先保留物品名，非装备不显示类型。用 **十字键 ↑ / ↓** 查看物品，到首尾停止。经验和金币在下方并排展示，不占用焦点。长列表会在选中最后一件物品时一并显示数值。无需左右键，不改动与 NPC 对话时的奖励选择。
 - 在地图任务详情选中可试穿的装备时，原生底栏显示 **→ 试穿**。非战斗时按十字键右，在原生试衣间预览当前装备；不选择或领取奖励。普通物品、经验和金币不接管右键。
@@ -32,6 +32,7 @@
 `/mapcat` 或 `/mcat` 查看帮助。打开地图时输入 `/mapcat status` 查看手柄、地图类型、任务行数、图层和最近的异常。
 
 - `/mapcat shortcut off` 保留原生双肩键操作，`/mapcat shortcut on` 恢复地图快捷键。默认开启，跨登录保存，独立于其他地图功能。
+- `/mapcat fade` 查看移动时的透明度，`/mapcat fade 30` 设为 30%，`/mapcat fade 50` 恢复默认值。更改立即生效，跨登录保存。
 - `/mapcat stick` 切换右摇杆逐行导航和原生滚动。战斗限制期间暂停逐行模拟。
 - `/mapcat preview` 切换任务自动预览。
 - `/mapcat coords` 切换坐标条。
@@ -54,7 +55,7 @@ MapCat 0.4.2 is a standalone gamepad world map and quest log for WoW Forever 1.6
 
 - Hold both bumpers and press the left face button to open the map (including combat). Disable **Open the map with LB + RB + X** under **Options → AddOns → MapCat** or use `/mapcat shortcut off` to keep the native action. Use `/mapcat shortcut on` to restore it.
 - If M is bound to the world map, the shortcut follows temporary button overrides such as DungeonNav's in dungeons. Otherwise it opens the world map. Changes during combat apply afterward. Check the current target with `/mapcat status`.
-- The built-in gamepad map fades to 50% opacity while walking, running, auto-running or riding a mount, regardless of cursor position. It returns to full opacity when you stop or take a flight path. Keyboard and mouse map settings are unchanged.
+- Adjust **Map transparency while moving** under **Options → AddOns → MapCat** (0–90% in steps of 5%, default 50%). Higher values reveal more of the world. Use `/mapcat fade` to check the value or `/mapcat fade 0` to disable fading. Changes apply immediately and persist across logins. The built-in gamepad map stays opaque while stopped or on a flight path. Keyboard and mouse map settings are unchanged.
 - Move through quests with D-pad up/down or the right stick. Pause to preview a quest without changing your waypoint. B returns to the same row. In details, the right stick scrolls the text; D-pad up/down inspects item rewards and right tries on compatible gear.
 - The built-in map shows Questie icons from 2.5× zoom, with Questie's own filters. For versions using a shared layer (such as 12.22.1), open the map and type `/mapcat diag` to check the connection.
 - D-pad left focuses the map. Pan with the left stick, zoom with the right stick, and press R3 to recenter. D-pad right returns to quests. Zoom in for entrances, flight points, ports and zeppelins. Open a flight master's map on each continent to refresh the current character's learned routes; no flight is required.
