@@ -893,8 +893,8 @@ fader:SetScript("OnUpdate", function(_, elapsed)
 	if moving and map then
 		local over = map:IsMouseOver() and not (IsMouselooking and IsMouselooking())
 		if not (over or mod.PadCursor()) then want = 1 - (mod.db.moveFade or 0) end
-	elseif moving then
-		-- A hidden mouse or the pad's soft cursor can stay over the map throughout a run.
+	elseif moving and not ns.Safe.Call(UnitOnTaxi, "player") then
+		-- Ignore cursor hover while steering, but keep the map readable on flight paths.
 		want = 0.5
 	end
 	if math.abs(faded - want) < 0.005 then
