@@ -831,54 +831,6 @@ function Press(pin)
 	end
 end
 
--- OpenMapAPI lets Polestar create its own navigation overlay. Only gate that
--- overlay by detail level, never the native map, minimap or saved options.
--- In particular, MapAt must still return the actual zone at every zoom.
-local ROUTES_FROM = 3 -- zone art begins to replace the continent overview
-local routes = {}
-local function RouteVisibility(detail)
-	if detail and routes.watching and not routes.paused then return end
-	local ps = _G.Polestar
-	if type(ps) ~= "table" or type(ps.Hidden) ~= "function" then return end
-	if not routes.watching then
-		local api = ps.MapCanvas
-		if type(api) ~= "table" or type(api.OnAdd) ~= "function" or type(api.Get) ~= "function" then return end
-		routes.watching = true
-		-- OnAdd replays existing maps too, regardless of addon load order.
-		api.OnAdd(function(cover)
-			local layer = ns.Safe.Call(api.Get, cover)
-			if layer and layer.canvas and layer.canvas.GetParent and layer.canvas:GetParent() == canvas then
-				routes.frame = layer.frame
-			end
-		end, true)
-	end
-	local f = routes.frame
-	if not f then return end
-	if not detail and f:IsShown() then
-		f:Hide()
-		routes.paused = true
-	elseif detail and routes.paused then
-		-- Polestar may have been hidden by its user while zoomed out.
-		if not ps.Hidden() then f:Show() end
-		routes.paused = nil
-	end
-end
-
-local function RouteDiag()
-	local ps = _G.Polestar
-	if type(ps) ~= "table" then return ns.T("未加载", "Not loaded") end
-	if routes.error then return routes.error end
-	if ns.Safe.Call(ps.Hidden) then return ns.T("已隐藏", "Hidden") end
-	if ns.Safe.Call(ps.Get, "nav.routeLines") == false or ns.Safe.Call(ps.Get, "nav.worldRoute") == false then
-		return ns.T("已关闭世界地图路线", "World map route disabled")
-	end
-	if ns.Safe.Call(ps.Get, "nav.worldPins") == false then return ns.T("已关闭世界地图图钉", "World map pins disabled") end
-	if not mod.PadViewShown() then return ns.T("内置地图未打开", "Built-in map closed") end
-	if not routes.frame then return ns.T("等待导航图层", "Waiting for navigation layer") end
-	if routes.paused then return ns.T("总览或副本中隐藏", "Hidden in overview or dungeon") end
-	return ns.T("导航图层已接入", "Navigation layer active")
-end
-
 local function OnUpdate(_, elapsed)
 	-- (the mouse dragging the view: it pans with the cursor, past a few px)
 	if drag then
@@ -946,10 +898,6 @@ local function OnUpdate(_, elapsed)
 		pcall(UpdateCorpse)
 	end
 	if dirty then Apply() end
-	if _G.Polestar and not routes.error then
-		local ok, err = pcall(RouteVisibility, not dungeon and zoom >= ROUTES_FROM)
-		if not ok then routes.error = tostring(err) end
-	end
 	Pointer(x, y)
 	questieWait = questieWait - elapsed
 	if questieWait <= 0 then
@@ -1241,7 +1189,6 @@ function mod.PadViewDiag()
 	end
 	local questie = mod.PadQuestieDiag()
 	if questie then ns:Print("Questie: %s", questie) end
-	ns:Print("Polestar: %s", RouteDiag())
 end
 
 -- The waypoint. Blizzard's own, the left stick pressed (GamepadTryPlaceWaypoint), goes where its cursor is

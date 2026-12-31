@@ -8,8 +8,7 @@ if atlas then
     mod, S = atlas:GetModule('worldmap'), atlas.MapStitch
     local finite = atlas.Safe.Finite
     M.atlasAPI = {
-        -- PadView covers Blizzard's canvas. It does NOT stitch that canvas,
-        -- even in combat. Consumers such as Polestar distinguish the two.
+        -- PadView covers Blizzard's canvas without stitching it, even in combat.
         major = 1, version = 1,
         IsStitched = function() return false end,
         Showing = function() return mod.PadViewShown() and 'pad' or false end,

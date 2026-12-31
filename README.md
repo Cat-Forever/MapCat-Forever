@@ -14,7 +14,7 @@
 2. 确认 `AddOns/MapCat/MapCat.toc` 与 `AddOns/MapCat/Media/Textures/` 都存在。
 3. 重启游戏，启用 MapCat 和原生手柄界面。Questie 和 Polestar 均可选。如果同时启用了 OpenMap，MapCat 会让它负责绘图，避免重复渲染。
 
-**Polestar 导航**：内置地图放大到 3 倍起显示路线和图钉。缩到总览或打开副本楼层时自动隐藏，不影响小地图。开图输入 `/mapcat diag` 可查看图层状态。
+内置地图提供 `OpenMapAPI` 坐标和手柄视图接口。Polestar 自行绘制路线和图钉，并控制何时显示。
 
 在「选项 → 插件 → MapCat」取消勾选「使用 LB + RB + X 打开地图」，或输入 `/mapcat shortcut off`，即可保留原生操作。`/mapcat shortcut on` 恢复。界面自动跟随中英文客户端。
 
@@ -54,7 +54,7 @@ The full build includes hand-drawn dungeon floors, ocean chart textures and terr
 
 Open the map in or out of combat with both bumpers and the left face button. The windowed map uses three fixed columns: map, quest list and details. Move through quests with D-pad up/down or the right stick. Press A or D-pad right on a quest for details, then B or Left to return. Your character’s coordinates stay on the left of the title bar, independently of the cursor. The native focus border follows the active pane, with a sound when switching between map, list and details. Collapsed zones are saved per character. In the list, press Y to sort the tracker by level, untrack all, or track all eligible quests up to the game limit. In details, Y opens options for the current quest only. Press left for the map, use the right stick to zoom, and click R3 to recenter. On a quest detail page, the right stick scrolls text, up/down selects rewards, and right previews dressable gear. B restores the original quest row. The built-in map, R3, quest previews and visual overlays stay active in combat when location data is available. Protected navigation changes and try-on remain out of combat only. Visit a flight master on each continent to populate that character’s flight list.
 
-The built-in map supports Polestar routes and pins at 3× zoom and above. Zoom out or open a dungeon floor to hide the navigation overlay. The minimap is unaffected. Type `/mapcat diag` with the map open to check the layer.
+The built-in map provides `OpenMapAPI` position and gamepad view queries. Polestar draws its own routes and pins and controls when they appear.
 
 In battlegrounds, the built-in renderer leaves the native map visible alongside both quest panes. Selecting a quest does not move the map. Leaving restores the seamless map and your preview preference.
 
