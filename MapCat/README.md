@@ -1,4 +1,4 @@
-# MapCat 0.4.2 · 魔兽世界：无限
+# MapCat 0.4.3 · 魔兽世界：无限
 
 适用于 1.60.1（Interface 16001）的原生手柄模式。保留原生世界地图窗口、任务栏、搜索框、任务详情和按键提示。
 
@@ -42,7 +42,7 @@
 
 ## 兼容说明
 
-0.4.2 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
+0.4.3 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
 
 **兼容模式**：OpenMap 只是可选加载顺序，不是运行依赖。若同时启用，MapCat 让出绘图控制权，避免地图重复渲染。要使用内置地图，只启用 MapCat 即可；Questie 可选。
 
@@ -52,7 +52,7 @@ MapCat 使用自己的 `MapCatDB`、`MapCatAtlasDB` 和 `MapCatAtlasCharDB`，�
 
 ## English
 
-MapCat 0.4.2 is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
+MapCat 0.4.3 is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
 
 - Hold both bumpers and press the left face button to open the map (including combat). Disable **Open the map with LB + RB + X** under **Options → AddOns → MapCat** or use `/mapcat shortcut off` to keep the native action. Use `/mapcat shortcut on` to restore it.
 - If M is bound to the world map, the shortcut follows temporary button overrides such as DungeonNav's in dungeons. Otherwise it opens the world map. Changes during combat apply afterward. Check the current target with `/mapcat status`.

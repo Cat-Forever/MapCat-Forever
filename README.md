@@ -4,7 +4,7 @@
 
 用手柄在《魔兽世界：无限》的原生地图里看路线、翻任务、试装备。开图先看自己，选中任务再看目标，按 **B** 回到刚才那一行。
 
-**v0.4.2 完整版** · WoW Forever `1.60.1` · Interface `16001` · 中文 / English · [English](#english) · [完整说明](MapCat/README.md)
+**v0.4.3 完整版** · WoW Forever `1.60.1` · Interface `16001` · 中文 / English · [English](#english) · [完整说明](MapCat/README.md)
 
 ## 安装
 
@@ -46,7 +46,7 @@ Adjust **Map transparency while moving** under Options → AddOns → MapCat (0�
 
 ## Packaging and credits
 
-Run `python tools/package.py` (Python 3.9+) for the full `dist/MapCat-0.4.2-Forever.zip`. The optional `--review` variant omits the hand-drawn layers for comparison. The builder verifies the texture manifest and only reads the checkout, never game installations or saved variables. No Python is needed to play.
+Run `python tools/package.py` (Python 3.9+) for the full `dist/MapCat-0.4.3-Forever.zip`. The optional `--review` variant omits the hand-drawn layers for comparison. The builder verifies the texture manifest and only reads the checkout, never game installations or saved variables. No Python is needed to play.
 
 **地图美术 / Artwork:** 手绘副本地图、海图和区域补图作者为 [Santiago Reyes](https://sreyesmaps.com/post/proyecto-atlas-de-azeroth-forever)。请保留原始水印、游戏内署名及来源声明。Hand-drawn dungeon maps, chart and terrain fills by Santiago Reyes. Game artwork by Blizzard Entertainment. Neither is covered by the code's MIT license. See [asset credits](MapCat/Media/NOTICE.md) and the [upstream texture notice](MapCat/Media/Textures/Forever/NOTICE.md).
 

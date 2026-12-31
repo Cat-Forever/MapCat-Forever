@@ -237,7 +237,7 @@ local function status()
     local kind, _, mod = M.MapMode()
     local view = ({native=T('原生分区', 'Native zone'), pad=M.atlas and T('MapCat 内置全局', 'MapCat built-in world map') or T('OpenMap 手柄', 'OpenMap gamepad'), stitched=T('OpenMap 拼接', 'OpenMap stitched')})[kind]
     if not M.map or not M.map:IsVisible() then view = T('未打开', 'Closed') end
-    say('0.4.2  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
+    say('0.4.3  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
         T('   单列 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..flag(M.db.preview)..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
     for _, line in ipairs(M.AtlasStatus(kind, mod)) do say(line) end
     say(T('双肩键 + 左侧面键：', 'Bumpers + left face button: ')..M.ShortcutStatus())

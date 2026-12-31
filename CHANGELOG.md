@@ -1,34 +1,116 @@
-# Changelog
+# MapCat 更新日志 / Changelog
 
-## 0.4.2
+[中文](#中文) · [English](#english)
+
+## 中文
+
+### 0.4.3 · 移动透明度与追踪任务排序 · 2026-12-31
+
+**2026-12-30 · 移动时看路与副本入口**
+
+- 步行、跑步、自动跑或骑马时，内置手柄地图会变透明，方便边走边看路。停步或乘坐飞行路线时恢复不透明，键鼠地图不受影响。
+- 在「选项 → 插件 → MapCat」调整移动时的透明度（默认 50%，范围 0%–90%，每档 5%）。输入 `/mapcat fade` 查看当前值，`/mapcat fade 0` 关闭淡化。设置立即生效并跨登录保存。
+- 在内置世界地图上，对准副本或团队副本入口按 **A** 不再打开详情或缩放地图，光标也会留在原处。仍可用鼠标左键查看入口详情。
+
+**2026-12-29 · 追踪任务排序**
+
+- 非战斗时，在手柄任务列表按 **十字键 →**，可将追踪栏中的任务按等级从低到高排列。同等级任务保持原有顺序，地图任务列表的分区不变。从地图按 **→** 返回列表不会触发排序。
+
+**2026-12-28 · 插件兼容与操作修复**
+
+- 内置手柄地图支持 Questie 共享图层。放大到 2.5 倍起显示任务图标，沿用 Questie 的筛选设置。开图后可用 `/mapcat diag` 检查图层状态。
+- 当 **M** 原本绑定世界地图时，双肩组合键会跟随 DungeonNav 等插件对 **M** 的临时接管。战斗中沿用战前绑定，脱战后更新。可用 `/mapcat status` 查看当前目标。
+- 修复按 **R3** 回到人物位置时同时触发原生地图标记的问题。
+- 修复选中任务行时可能出现的受限控件访问错误，以及任务和分区菜单被挤成一条线的问题。
+
+### 0.4.2 · 战斗中快捷开图 · 2026-12-27
+
+- 战斗内外都能用双肩键加左侧面键（如 **LB + RB + X**）打开地图。组合键使用原生快捷栏，不改动永久键位。
+- 战斗中修改快捷键开关，脱战后自动生效。`/mapcat status` 可查看快捷键是否可用、已绑定或受限。
+
+### 0.4.1 · Beta · 2026-12-27
+
+- 战斗中仍可在内置手柄地图上平移、缩放、按 **R3** 回中、预览任务、查看光标坐标和图标详情。无法获取准确位置时，地图保持原位。
+- 战斗中保留任务高亮和非受保护控件上的单列奖励布局，跟随原生任务选择，不改写导航目标。脱战后恢复导航增强。
+- 此版的双肩组合键开图和试穿仍限非战斗使用。
+
+### 0.4.0 · Beta · 2026-12-27
+
+- 安装包改为独立运行，无需另装 OpenMap。完整版包含 Santiago Reyes 绘制的 15 张副本地图（覆盖 8 个副本）、外围海图和 11 处区域补图。
+- 可在「选项 → 插件 → MapCat」或通过 `/mapcat shortcut on`、`/mapcat shortcut off` 切换开图快捷键。关闭后恢复原生双肩键操作，不影响地图导航。
+- 手柄提示、设置、地图标注、副本和首领的备用名称、帮助及状态信息随中英文客户端切换。飞行点仍按角色记录。
+
+### 0.3.10 · 2026-12-27
+
+- 在插件列表和地图菜单中加入橘猫抱地图的图标。
+- 问题反馈改为指向 MapCat 项目，补充当时所需的 OpenMap 素材说明，并加入可重复生成相同 ZIP 的打包脚本。飞行点记录和手柄操作与 0.3.9 相同。
+
+### 0.3.9 · 飞行点记录
+
+- 手柄和鼠标统一使用 OpenMap 的飞行点判断方式。MapCat 为每个角色单独保存已学航线。
+- **从 0.3.8 或更早版本升级**：请在两个大陆各找一位飞行管理员，打开一次航线图即可同步，无需实际起飞。
+
+### 0.3.0–0.3.8 · 早期版本
+
+早期日志将这些版本合并记录，未区分每项功能首次出现的小版本。
+
+- 加入手柄快捷开图和 **R3** 回中。普通开图时先看人物位置，不再自动跳到第一条任务。
+- 支持用右摇杆逐行选择任务，从详情返回时恢复之前选中的任务。
+- 物品奖励改为单列显示，标注装备类型，并支持在试衣间预览装备。
+- 插件安装包与角色存档分离，不随包分发角色数据。
+
+## English
+
+### 0.4.3 · Map transparency and quest sorting · 2026-12-31
+
+**2026-12-30 · Map transparency and dungeon entrances**
+
+- The built-in gamepad map fades while walking, running, auto-running or riding. It stays opaque when stopped or on a flight path. The keyboard and mouse map is unchanged.
+- Adjust **Map transparency while moving** under **Options → AddOns → MapCat** (0–90% in 5% steps, default 50%). Check the setting with `/mapcat fade` or disable fading with `/mapcat fade 0`. Changes take effect immediately and persist across logins.
+- Pressing **A** over a dungeon or raid entrance on the built-in world map leaves the cursor, map position and zoom unchanged. Left-click with the mouse to open entrance details.
+
+**2026-12-29 · Watched quest sorting**
+
+- Out of combat, press **D-pad right** in the gamepad quest list to sort the tracker by level, lowest first. Ties keep their original order. Map categories stay unchanged, and returning from the map with **D-pad right** does not trigger a sort.
+
+**2026-12-28 · Compatibility and fixes**
+
+- The built-in gamepad map shows Questie shared-layer icons from 2.5× zoom and respects Questie's filters. Open the map and run `/mapcat diag` to check the layer.
+- If **M** is bound to the world map, the gamepad shortcut follows temporary overrides such as DungeonNav's. Binding changes during combat apply afterward. Check the current target with `/mapcat status`.
+- Fixed a native map ping that could fire when pressing **R3** to recenter.
+- Fixed a restricted UI access error when focusing quest rows and a layout conflict that collapsed quest and category menus.
+
+### 0.4.2 · Open the map in combat · 2026-12-27
 
 - Open the map with both bumpers and the left face button in or out of combat. The shortcut follows the native shortcut bar and does not change permanent bindings.
 - Changes to the shortcut option made during combat apply after combat ends. `/mapcat status` reports binding availability and blocked actions.
 
-## 0.4.1 · Beta
+### 0.4.1 · Beta · 2026-12-27
 
 - Keep R3 recentering, map movement, quest previews, cursor readouts and pin details active in the built-in gamepad map during combat. Ignore unavailable position data instead of guessing.
 - Observe native quest movement without changing navigation targets in combat. Keep quest highlights and single-column reward visuals on unprotected frames; restore navigation after combat.
 - The double-bumper shortcut and dressing room remain out of combat only.
 
-## 0.4.0 · Beta
+### 0.4.0 · Beta · 2026-12-27
 
-- Standalone packaged builds now use MapCat's own textures and live client zone layers. No OpenMap installation required. The default full build includes hand-painted maps for eight dungeons, the ocean chart and eleven terrain fills by Santiago Reyes.
+- Standalone packaged builds now use MapCat's own textures and live client zone layers. No OpenMap installation required. The full build includes 15 hand-painted maps for eight dungeons, the ocean chart and eleven terrain fills by Santiago Reyes.
 - New gamepad shortcut option under Options → AddOns → MapCat and `/mapcat shortcut on|off`. Opting out restores the native double-bumper action without switching off map navigation.
 - Chinese and English controller hints, settings, map labels, fallback dungeon and boss names, help and status follow the client locale.
 - Flight learning remains per character and unchanged from 0.3.10.
 
-## 0.3.10
+### 0.3.10 · 2026-12-27
 
 - Added the orange tabby and folded map icon to the AddOns list and map menu.
 - Pointed issue reports to MapCat, documented the OpenMap media requirement and added a reproducible ZIP builder.
 - Flight learning and controls are unchanged from 0.3.9.
 
-## 0.3.9
+### 0.3.9 · Flight records
 
-- Restored OpenMap’s flight master logic for both mouse and controller. Flight records use a separate per-character key in MapCat. Open a flight map on each continent after upgrading from 0.3.8 or earlier.
+- Restored OpenMap’s flight master logic for both mouse and controller. Flight records use a separate per-character key in MapCat. After upgrading from 0.3.8 or earlier, open a flight map on each continent. No flight is required.
 
-## 0.3.0–0.3.8
+### 0.3.0–0.3.8 · Early builds
+
+The original notes group these builds together without assigning individual changes to specific versions.
 
 - Added the controller map shortcut and R3 recentering. Opening the map no longer previews the first quest automatically.
 - Added sequential stick navigation, return-to-quest focus, a single column for item rewards, equipment type labels and dressing-room previews.
