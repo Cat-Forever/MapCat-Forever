@@ -2,23 +2,6 @@
 local _, M = ...
 local floor, min, max = math.floor, math.min, math.max
 local plate, name, coords, detail
-local function ink(parent, r, g, b, a, layer)
-    local tex = parent:CreateTexture(nil, layer or 'ARTWORK')
-    tex:SetColorTexture(r, g, b, a)
-    return tex
-end
-local function rule(parent, side, r, g, b, a, thickness)
-    local line = ink(parent, r, g, b, a)
-    if side == 'LEFT' or side == 'RIGHT' then
-        line:SetWidth(thickness or 1)
-        line:SetPoint('TOP'..side); line:SetPoint('BOTTOM'..side)
-    else
-        line:SetHeight(thickness or 1)
-        line:SetPoint(side..'LEFT'); line:SetPoint(side..'RIGHT')
-    end
-    return line
-end
-
 function M.MakeHUD(map)
     local hud = CreateFrame('Frame', nil, map)
     M.hud = hud
@@ -106,33 +89,4 @@ function M.DrawCursor(id, x, y, px, py, hint)
     -- Icons use ANCHOR_RIGHT tooltips. Favour the free side of the cursor.
     if hint and px > pw+26 then left = px-pw-18 end
     movePlate(left, max(4, top))
-end
-
-local highlight
--- Allocate the rail when the map attaches, before the first combat opening.
-function M.PrepareHighlight(scroll)
-    if not highlight and scroll and scroll.Contents then
-        -- This is part of the scroll child, so the rail clips and scrolls with it.
-        highlight = CreateFrame('Frame', nil, scroll.Contents)
-        highlight:EnableMouse(false)
-        highlight:SetFrameLevel(scroll.Contents:GetFrameLevel()+12)
-        ink(highlight, 1, .72, .18, .095, 'BACKGROUND'):SetAllPoints()
-        rule(highlight, 'LEFT', 1, .80, .34, 1, 3)
-        rule(highlight, 'TOP', .98, .78, .38, .62)
-        rule(highlight, 'BOTTOM', .98, .78, .38, .62)
-        highlight:Hide()
-    end
-end
-function M.Highlight(scroll, row)
-    if not row or row == scroll.SearchBox then
-        if highlight then highlight:Hide() end
-        return
-    end
-    if not highlight then M.PrepareHighlight(scroll) end
-    if not M.CanArrange(highlight) then return end
-    highlight:ClearAllPoints()
-    local left = (scroll.Contents:GetLeft() or 0) - (row:GetLeft() or 0) + 2
-    highlight:SetPoint('TOPLEFT', row, 'TOPLEFT', left, 0)
-    highlight:SetPoint('BOTTOMRIGHT', row, 'BOTTOMRIGHT', 0, 0)
-    highlight:Show()
 end

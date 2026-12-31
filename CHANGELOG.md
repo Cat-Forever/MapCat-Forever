@@ -4,6 +4,15 @@
 
 ## 中文
 
+### 0.5.0 · 三列地图与任务日志 · 2026-12-31
+
+- 窗口模式并排显示**世界地图、任务列表和任务详情**。选中任务即可预览目标、进度和奖励，选中分区标题时隐藏详情。全屏模式仍只显示地图。
+- **按键变化：** 在任务行按 **A** 或 **十字键 →** 进入详情，按 **B / ←** 回到原来的任务和滚动位置。原来的排序功能移到列表的 **Y → 等级排序追踪**，只改变追踪栏顺序。
+- 列表的 **Y** 菜单还可取消所有追踪或追踪所有符合条件的任务，受游戏追踪上限限制。详情的 **Y** 菜单只操作当前任务。按角色保存折叠的分区，搜索和从追踪栏打开任务只会临时展开对应分区。
+- 列表和详情采用游戏原生风格，焦点边框、手柄图标和提示音标明当前操作列。精英任务等级后带 `+`，地下城和团本任务分别用蓝色和绿色入口图标标记。
+- 详情中用右摇杆滚动正文，按 **↑↓** 选择物品奖励，按 **→** 试穿可预览的装备。经验和金币单独显示，不占用选择位置。
+- 窗口和全屏地图都隐藏原生标题文字，玩家坐标显示在标题栏左侧，不依赖 Questie。无缝地图移除 **Y 更多**，按 **→** 仍可从地图返回列表。
+
 ### 0.4.3 · 移动透明度与追踪任务排序 · 2026-12-31
 
 **2026-12-30 · 移动时看路与副本入口**
@@ -60,6 +69,15 @@
 - 插件安装包与角色存档分离，不随包分发角色数据。
 
 ## English
+
+### 0.5.0 · Three-column map and quest log · 2026-12-31
+
+- Windowed mode shows the **world map, quest list and quest details** side by side. Select a quest to preview objectives, progress and rewards. Zone headers hide the details pane. Full screen remains map-only.
+- **Control change:** On a quest row, press **A** or **D-pad right** to enter details. **B / Left** returns to the same row and scroll position. Sorting has moved to **Y → Sort tracker by level** in the list and only changes the tracker order.
+- The list’s **Y** menu also lets you untrack all or track all eligible quests up to the game limit. In details, **Y** acts on the current quest only. Collapsed zones are saved per character. Searches and tracker links reveal matching quests temporarily.
+- The redesigned quest panes use the game’s artwork, controller icons, focus outlines and sounds. A `+` after the level marks elite quests. Blue and green entrance icons identify dungeon and raid quests, respectively.
+- In details, scroll with the right stick, select item rewards with **Up/Down** and press **Right** to try on compatible gear. XP and money appear separately and do not take focus.
+- Both windowed and full-screen maps hide the stock heading and show player coordinates on the left of the title bar, even without Questie. The seamless map no longer offers the **Y** area menu. **Right** still returns to the list from the map.
 
 ### 0.4.3 · Map transparency and quest sorting · 2026-12-31
 

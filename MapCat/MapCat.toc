@@ -4,7 +4,7 @@
 ## Notes-zhCN: 原生手柄任务导航与无缝世界地图。内置地图素材，无需安装 OpenMap。/mapcat
 ## Notes-zhTW: 原生手把任務導覽與無縫世界地圖。內建地圖素材，無需安裝 OpenMap。/mapcat
 ## Author: StudentWan
-## Version: 0.4.3
+## Version: 0.5.0
 ## IconTexture: Interface\AddOns\MapCat\MapCat.tga
 ## SavedVariables: MapCatDB, MapCatAtlasDB
 ## SavedVariablesPerCharacter: MapCatAtlasCharDB
@@ -61,6 +61,8 @@ AtlasBridge.lua
 Map.lua
 Overlay.lua
 QuestList.lua
+Journal.lua
+Columns.lua
 Controller.lua
 Shortcut.lua
 Core.lua

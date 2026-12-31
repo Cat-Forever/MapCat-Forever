@@ -1,8 +1,8 @@
 local addon, M = ...
 local T = M.T
 local driver = CreateFrame('Frame')
-local interval, spent, refreshAt = 1/40, 0, 0
-local wasList, hooked, live, warned, waitingSince
+local interval, spent = 1/40, 0
+local live, warned, waitingSince
 local function say(message) print('|cffffcd73MapCat|r  '..message) end
 local function padUI()
     return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled()
@@ -23,40 +23,77 @@ function M.CanArrange(frame)
     return frame and not (frame.IsForbidden and frame:IsForbidden())
         and not (M.Locked() and frame.IsProtected and frame:IsProtected())
 end
--- Questie writes mouse and player coordinates together via BorderFrame:SetTitle.
--- Filter that single string synchronously, leaving normal titles, the minimap and
--- the live MapCat controller readout alone. Do not mutate Questie's settings.
-local fullTitle, playerTitle
-local function filterTitle(border, text)
-    if not live or (issecretvalue and issecretvalue(text)) or type(text) ~= 'string' then return end
-    local player = text:match('^Cursor:.-|+%s*(Player:%s*.+)$')
-    if not player then return end
-    local label = border:GetTitleText()
-    if not label then return end
-    fullTitle, playerTitle = text, player
-    label:SetText(player)
+-- Keep the native title's text for measuring the coordinate anchor, even
+-- when the heading is hidden in either map mode.
+local playerLabel, playerOffset, nextTitle
+local function showPlayer(label,coords)
+    if not coords then
+        if playerLabel then playerLabel:Hide() end
+        return
+    end
+    if not playerLabel then
+        local parent=label:GetParent()
+        if not M.CanArrange(parent) then return end
+        playerLabel=parent:CreateFontString(nil,'OVERLAY','GameFontNormal')
+        playerLabel:SetWordWrap(false)
+    end
+    local offset=-math.ceil(label:GetUnboundedStringWidth()/2)-12
+    if offset~=playerOffset then
+        playerLabel:SetPoint('RIGHT',label,'CENTER',offset,0)
+        playerOffset=offset
+    end
+    if playerLabel:GetText()~=coords then playerLabel:SetText(coords) end
+    playerLabel:Show()
 end
-local function syncTitle()
+
+-- Questie writes cursor and player coordinates in place of the title.
+-- Keep the original for handoff when MapCat is no longer active.
+local fullTitle, centerTitle, hidHeading
+local function syncTitle(written)
+    if not live and not fullTitle and not hidHeading then return showPlayer() end
     local border = M.map and M.map.BorderFrame
     local label = border and border.GetTitleText and border:GetTitleText()
-    if not (label and label.GetText) then return end
+    if not (label and label.GetText and M.CanArrange(label)) then return showPlayer() end
     local text = label:GetText()
-    if issecretvalue and issecretvalue(text) then return end
-    if live then filterTitle(border, text)
-    elseif fullTitle then
-        if text == playerTitle then label:SetText(fullTitle) end
-        fullTitle, playerTitle = nil, nil
+    if (issecretvalue and issecretvalue(text)) or type(text)~='string' then return showPlayer() end
+    -- An explicit SetTitle supersedes the previous source, even if Questie
+    -- reset it to exactly the heading we were displaying.
+    local original = not written and text==centerTitle and fullTitle or text
+    local display,coords = original
+    if live then
+        coords = original:match('^Cursor:.-|+%s*(Player:%s*.+)$')
+        if coords then
+            display = M.map:IsMaximized() and WORLD_MAP or MAP_AND_QUEST_LOG
+        elseif original==MAP_AND_QUEST_LOG or original==WORLD_MAP or original=='' then
+            local ok,position=pcall(M.PlayerCoords)
+            if ok then coords=position end
+        end
     end
+    if display~=original then fullTitle,centerTitle=original,display
+    else fullTitle,centerTitle=nil,nil end
+    if text~=display then label:SetText(display) end
+    -- Hide only the stock heading, not the container shared with playerLabel.
+    if live and (display==MAP_AND_QUEST_LOG or display==WORLD_MAP) then
+        if label:IsShown() then label:Hide(); hidHeading=true end
+    elseif hidHeading then
+        label:Show(); hidHeading=nil
+    end
+    showPlayer(label,coords)
 end
 local function dirty() M.dirty = true end
 local function stop()
     driver:SetScript('OnUpdate', nil)
-    live, wasList = false, false
+    live = false
     syncTitle()
     if M.hud then M.hud:Hide(); M.ClearHUD() end
     M.ResetCenter()
-    M.ReleaseRows()
-    M.ReleaseRewards()
+    M.ReleaseColumns()
+end
+
+function M.HasCanvasFocus()
+    local map=M.map
+    return map.IsCanvasGamepadFocus and map:IsCanvasGamepadFocus()
+        and map.ScrollContainer.gamepadCursorLinesActive~=false
 end
 
 local function tick(now)
@@ -68,25 +105,9 @@ local function tick(now)
             say(T('未接上全局地图，当前为原生分区图。输入 /mapcat diag 可查看原因。', 'Using the native zone map instead of the seamless map. Type /mapcat diag for details.'))
         end
     end
-    M.UpdateRewards()
-    local map, scroll = M.map, _G.QuestScrollFrame
-    local list = scroll and scroll.Contents and scroll:IsVisible() and map.IsQuestFocused and map:IsQuestFocused()
-    if list then
-        M.ResetCenter()
-        if not wasList or now >= refreshAt then M.dirty = true; refreshAt = now+1 end
-        wasList = true
-        local nav = _G.SmartNavigation
-        local active = nav and nav.GetActiveFrame and nav:GetActiveFrame()
-        if active and active ~= map then M.returnQuest=nil; M.ClearHUD(); M.ClearSelection(); return end
-        M.UpdateRows(scroll, now)
-        return
-    end
-    if wasList then M.ClearSelection(); wasList = false end
-    -- FocusMap / FocusQuestLogFromMap, A, X, B, zoom, pan and L3 remain native.
-    local onMap = map.IsCanvasGamepadFocus and map:IsCanvasGamepadFocus()
-          and map.ScrollContainer.gamepadCursorLinesActive ~= false
-    if M.returnQuest and (onMap or now>=M.returnQuest.expires) then M.returnQuest=nil end
-    local v = onMap and M.ReadView() or nil
+    M.UpdateColumns(now)
+    if now>=nextTitle then nextTitle=now+.2; syncTitle() end
+    local v = M.HasCanvasFocus() and M.ReadView() or nil
     M.CenterTick(v,now)
     if M.db.coords and v then M.CursorHUD(v); return end
     M.ClearHUD()
@@ -94,9 +115,10 @@ end
 
 local function update(_, dt)
     spent = spent + dt
-    if spent < interval and not (M.returnQuest and M.dirty) then return end
+    if spent < interval then return end
     spent = spent % interval
-    local ok, err = pcall(tick, GetTime())
+    local now = GetTime()
+    local ok, err = pcall(tick, now)
     if not ok then
         M.lastError = tostring(err)
         stop()
@@ -104,47 +126,15 @@ local function update(_, dt)
     end
 end
 
--- Gamepad context menus start beside their owner, based on its quadrant.
--- The quest log then adds TOPLEFT below the row without clearing the first
--- anchor. On the right side of the screen both edges land on the row's left.
-local function fixQuestMenu(row, parent)
-    if parent or not live or not padUI() or not (M.map.IsQuestFocused and M.map:IsQuestFocused()) then return end
-    local scroll = _G.QuestScrollFrame
-    if not (scroll and scroll.Contents and M.CanArrange(row) and row:GetParent()==scroll.Contents) then return end
-    local manager = Menu and Menu.GetManager and Menu.GetManager()
-    local menu = manager and manager.GetOpenMenu and manager:GetOpenMenu()
-    if not (M.CanArrange(menu) and menu.GetOwnerRegion and menu:GetOwnerRegion()==row
-            and menu.GetPointByName and menu.ClearPoint and menu:GetNumPoints()==2) then return end
-    local _, owner, relative = menu:GetPointByName('TOPLEFT')
-    if owner~=row or relative~='BOTTOMLEFT' then return end
-    -- Keep the quest log's anchor and the menu's measured size and clamping.
-    local point, target, edge = menu:GetPointByName('TOPRIGHT')
-    if not point then point, target, edge = menu:GetPointByName('BOTTOMRIGHT') end
-    if target==row and (edge=='TOPLEFT' or edge=='BOTTOMLEFT') then menu:ClearPoint(point) end
-end
-
 local function refresh()
     if not (M.db and M.db.enabled and M.map and M.map:IsVisible() and padUI()) then
         if live then stop() end
         return
     end
-    if not hooked and type(QuestLogQuests_Update) == 'function' then
-        hooksecurefunc('QuestLogQuests_Update', dirty)
-        for _, name in ipairs({'QuestMapLogTitleButton_CreateContextMenu','QuestMapLogHeaderButton_CreateContextMenu'}) do
-            if type(_G[name])=='function' then hooksecurefunc(name, fixQuestMenu) end
-        end
-        if type(QuestInfo_Display)=='function' then
-            hooksecurefunc('QuestInfo_Display', function(template,parent,acceptButton,material,mapView)
-                if live and mapView and template==QUEST_TEMPLATE_MAP_REWARDS and MapQuestInfoRewardsFrame
-                        and parent==MapQuestInfoRewardsFrame:GetParent() then M.UpdateRewards(true) end
-            end)
-        end
-        hooked = true
-    end
-    live, M.dirty, spent, refreshAt = true, true, interval, 0
-    M.WatchQuestDetails()
+    live, M.dirty, spent = true, true, interval
     syncTitle()
     waitingSince = GetTime()
+    nextTitle = waitingSince+.2
     M.hud:Show()
     driver:SetScript('OnUpdate', update)
 end
@@ -154,11 +144,9 @@ local function attach()
     M.map = map
     M.MakeHUD(map)
     M.RefreshCenterKey()
-    M.PrepareHighlight(_G.QuestScrollFrame)
-    M.PrepareRewardClip()
     local border = map.BorderFrame
     if border and border.SetTitle and border.GetTitleText then
-        hooksecurefunc(border, 'SetTitle', filterTitle)
+        hooksecurefunc(border, 'SetTitle', function() syncTitle(true) end)
     end
     map:HookScript('OnShow', refresh)
     map:HookScript('OnHide', stop)
@@ -213,8 +201,7 @@ local function set(key, value)
     end
     M.db[key] = value and true or false
     if key == 'enabled' then M.ActivateAtlas(); M.RefreshShortcut(); M.RefreshCenterKey() end
-    M.ClearSelection(); M.ClearHUD(); refresh()
-    if live and key=='preview' and value then M.RequestQuestPreview() end
+    M.HoldPreview(); refresh()
 end
 local function registerMenu()
     local api = _G.OpenMapAPI
@@ -237,8 +224,9 @@ local function status()
     local kind, _, mod = M.MapMode()
     local view = ({native=T('原生分区', 'Native zone'), pad=M.atlas and T('MapCat 内置全局', 'MapCat built-in world map') or T('OpenMap 手柄', 'OpenMap gamepad'), stitched=T('OpenMap 拼接', 'OpenMap stitched')})[kind]
     if not M.map or not M.map:IsVisible() then view = T('未打开', 'Closed') end
-    say('0.4.3  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
-        T('   单列 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..flag(M.db.preview)..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
+    say('0.5.0  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
+        T('   任务行 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..flag(M.db.preview)..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
+    if M.columnStatus then say(T('三列地图：','Map columns: ')..M.columnStatus) end
     for _, line in ipairs(M.AtlasStatus(kind, mod)) do say(line) end
     say(T('双肩键 + 左侧面键：', 'Bumpers + left face button: ')..M.ShortcutStatus())
     if M.lastError then say(T('上次异常：', 'Last error: ')..M.lastError) end
@@ -288,7 +276,8 @@ SlashCmdList.MAPCAT = function(text)
         if M.atlas then say('/mapcat fade 0–90 · '..fadeLabel..': '..M.db.moveFadePercent..'%') end
         if M.db.shortcut then say(T('LB + RB + X / L1 + R1 + □ 打开地图（含战斗）', 'LB + RB + X / L1 + R1 + Square: open map (including combat)')) end
         say(T('右摇杆或 ↑↓ 选择任务   ← 地图   → 任务栏   左摇杆移动   地图上右摇杆缩放   R3 定位自己', 'Right stick or Up/Down: quests   Left: map   Right: quests   Left stick: pan   Right stick: zoom   R3: recenter'))
-        say(T('任务详情：↑↓ 查看奖励   → 试穿装备   右摇杆滚动正文   B 返回原任务', 'Details: Up/Down: rewards   Right: try on gear   Right stick: scroll text   B: return to the same quest'))
+        say(T('列表 Y：等级排序追踪、取消所有追踪、追踪所有   详情 Y：当前任务选项', 'Y in list: sort tracker by level, untrack all, track all   Y in details: current quest options'))
+        say(T('A 进入详情   ↑↓ 查看奖励   → 试穿   右摇杆滚动正文   B / ← 返回列表', 'A: details   Up/Down: rewards   Right: try on   Right stick: scroll   B / Left: list'))
         say(T('/mapcat stick 切换摇杆逐行导航 · world 退到全球视图 · diag 查看图层诊断', '/mapcat stick: toggle row navigation · world: zoom out · diag: layer details'))
         say(T('/mapcat on 或 off · preview 切换任务预览 · coords 切换坐标 · status 诊断', '/mapcat on or off · preview: quest previews · coords: coordinates · status: diagnostics'))
         return
@@ -298,7 +287,8 @@ SlashCmdList.MAPCAT = function(text)
 end
 
 for _, event in ipairs({'ADDON_LOADED','PLAYER_LOGIN','INPUT_DEVICE_INTERFACE_TRANSITION',
-    'PLAYER_REGEN_ENABLED','QUEST_LOG_UPDATE','QUEST_TURNED_IN','UI_SCALE_CHANGED'}) do
+    'PLAYER_REGEN_ENABLED','PLAYER_REGEN_DISABLED','QUEST_WATCH_LIST_CHANGED','SUPER_TRACKING_CHANGED',
+    'QUEST_LOG_UPDATE','QUEST_TURNED_IN','UI_SCALE_CHANGED'}) do
     driver:RegisterEvent(event)
 end
 driver:SetScript('OnEvent', function(_, event, name)
@@ -306,6 +296,11 @@ driver:SetScript('OnEvent', function(_, event, name)
         if name == addon then
             if type(MapCatDB) ~= 'table' then MapCatDB = {} end
             M.db = MapCatDB
+            M.db.threeColumns = nil -- obsolete test1 preference
+            -- The per-character saved table is also available with external OpenMap.
+            if type(MapCatAtlasCharDB)~='table' then MapCatAtlasCharDB={} end
+            if type(MapCatAtlasCharDB.foldedZones)~='table' then MapCatAtlasCharDB.foldedZones={} end
+            M.foldedZones=MapCatAtlasCharDB.foldedZones
             if M.atlas then applyFade(M.db.moveFadePercent) end
             for _, key in ipairs({'enabled','preview','coords','stick','shortcut'}) do
                 if M.db[key] == nil then M.db[key] = true end
@@ -317,12 +312,13 @@ driver:SetScript('OnEvent', function(_, event, name)
         M.ActivateAtlas(); attach(); registerMenu(); registerSettings()
     elseif event == 'INPUT_DEVICE_INTERFACE_TRANSITION' then
         C_Timer.After(0, function() M.ActivateAtlas(); M.RefreshCenterKey(); refresh() end)
+    elseif event == 'PLAYER_REGEN_DISABLED' then
+        M.SuspendJournalInput()
     elseif event == 'PLAYER_REGEN_ENABLED' then
         C_Timer.After(0, M.RefreshCenterKey)
-        if not wasList then M.ReleaseRows() end
-        if not live then M.ReleaseRewards() end
+        if not live then M.ReleaseColumns() end
         dirty()
     elseif event == 'QUEST_TURNED_IN' then
-        if live then M.ClearSelection(); M.ClearHUD(); dirty() end
+        if live then M.HoldPreview(); dirty() end
     elseif live then dirty() end
 end)

@@ -28,6 +28,17 @@ function M.IsLocalMap(id)
     return true
 end
 
+-- The player belongs to their current zone, not the zone under the cursor
+-- or the map currently previewed for a quest.
+function M.PlayerCoords()
+    local provider=M.atlas or _G.OpenMap
+    local safe=provider and provider.Safe
+    if not (safe and safe.PlayerPos) then return end
+    local id,x,y=safe.PlayerPos()
+    if not inside(x,y) or (x==0 and y==0) or not M.IsLocalMap(id) then return end
+    return T('玩家：%.1f, %.1f','Player: %.1f, %.1f'):format(x*100,y*100)
+end
+
 -- Keep integration with the addon's private module confined to this file.
 local function worldModule()
     local om = M.atlas or _G.OpenMap

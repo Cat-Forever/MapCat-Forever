@@ -2,24 +2,24 @@
 local _, M = ...
 local T = M.T
 local r3 = GAMEPAD_STICK_RIGHT_PRESS or 'PADRSTICK'
+local more = GAMEPAD_FACE_TOP or 'PAD4'
 
--- Only take the R3 click, never the stick axes or other gamepad buttons. The
--- native map footer follows canvas focus, unlike the world map window which
--- stays up in the quest log too. Its child releases R3 even on a combat close.
-local centerKey, keyFailed
-local function prepareCenterKey(parent)
-    local key = CreateFrame('Button', 'MapCatRecenterKey', parent,
+-- The map footer hides when focus goes to the journal, including in combat.
+-- Its passive children consume the native ping and area dropdown clicks only;
+-- neither the journal's Y menus nor the native binding stack are modified.
+local centerKey, areaKey, areaBindings
+local function prepareKey(parent,name,button)
+    local key = CreateFrame('Button', name, parent,
         'SecureHandlerShowHideTemplate,SecureHandlerStateTemplate')
     key:Hide()
     key:EnableMouse(false)
     key:RegisterForClicks('AnyDown','AnyUp')
-    key:SetAttribute('mc-key',r3)
+    key:SetAttribute('mc-key',button)
     key:SetAttribute('_onshow', [[
         self:SetBindingClick(true,self:GetAttribute('mc-key'),self:GetName(),'LeftButton')
     ]])
     key:SetAttribute('_onhide', [[ self:ClearBindings() ]])
-    -- The built-in map also supports recentering in combat. An inactive parent
-    -- keeps this button invisible (and unbound) until the canvas actually opens.
+    -- An inactive parent keeps the key unbound until the canvas opens.
     key:SetAttribute('_onstate-combat', [[
         if newstate == 'combat' and self:GetAttribute('mc-combat') then
             self:Show()
@@ -31,28 +31,44 @@ local function prepareCenterKey(parent)
     return key
 end
 
-function M.RefreshCenterKey()
-    if not M.map or keyFailed or M.Locked() then return end
-    if not centerKey then
-        if not M.db.enabled then return end
-        local footer = M.map.worldMapFooter
-        local parent = (footer and footer.inputLegend) or M.map.ScrollContainer.gamepadOverlayFrame
-        if not parent or (parent.IsForbidden and parent:IsForbidden()) then return end
-        local ok, key = pcall(prepareCenterKey,parent)
-        if not ok then
-            keyFailed, M.lastError = true, 'R3: '..tostring(key)
-            return
-        end
-        centerKey = key
+local function setupKey(key,parent,name,button)
+    if key==nil and M.db.enabled and M.CanArrange(parent) then
+        local ok,result=pcall(prepareKey,parent,name,button)
+        if not ok then M.lastError=button..': '..tostring(result); return false end
+        key=result
     end
-    centerKey:SetAttribute('mc-combat', M.atlas ~= nil and M.db.enabled)
-    if not M.db.enabled then centerKey:Hide() end
+    if key then
+        key:SetAttribute('mc-combat',M.atlas~=nil and M.db.enabled)
+        if not M.db.enabled then key:Hide() end
+    end
+    return key
 end
 
-local function takeCenterKey(on)
+function M.RefreshCenterKey()
+    if not M.map or M.Locked() then return end
+    local footer=M.map.worldMapFooter
+    local legend=footer and footer.inputLegend
+    centerKey=setupKey(centerKey,legend or M.map.ScrollContainer.gamepadOverlayFrame,'MapCatRecenterKey',r3)
+    areaKey=setupKey(areaKey,legend,'MapCatAreaKey',more)
+end
+
+local function takeMapKeys(footer,down)
     if M.Locked() then return end
-    if on and not centerKey then M.RefreshCenterKey() end
-    if centerKey and centerKey:IsShown() ~= on then centerKey:SetShown(on) end
+    if (down==false and centerKey==nil) or (footer and footer.inputLegend and areaKey==nil) then M.RefreshCenterKey() end
+    -- Don't take over an R3 press begun outside the map. A missing stick
+    -- releases only R3; the seamless map still doesn't use the area dropdown.
+    if centerKey and not down then
+        local available=down~=nil
+        if centerKey:IsShown()~=available then centerKey:SetShown(available) end
+    end
+    if areaKey then
+        -- Blizzard rebuilds the footer bindings on map changes. Reapply our
+        -- click after that handoff, not on every pan or zoom tick.
+        local bindings=footer and footer.bindings
+        if areaKey:IsShown() and (not footer or areaBindings~=bindings) then areaKey:Hide() end
+        if footer and not areaKey:IsShown() then areaKey:Show() end
+        areaBindings=bindings
+    end
 end
 
 local index, previous
@@ -76,7 +92,7 @@ end
 -- display order is extended, on a private copy: the secure binding list, its
 -- callback stack and the original prompt tables are never written to.
 local function makeHint(id,padKey,label,afterKey)
-    local current, prompt, active
+    local current, prompt, active, hiddenArea
     local function position(legend, enabled)
         if not M.CanArrange(legend) or not M.CanArrange(legend.promptContainerFrame) then return end
         local arrange = InputPromptLegends.InputPromptLegendMixin.ApplyDefaultPromptPositioning
@@ -89,6 +105,10 @@ local function makeHint(id,padKey,label,afterKey)
                 order[#order+1], frames[key] = key, entry
                 local icon = entry.InputIcon1
                 local pad = icon and icon.mappedButtonKey
+                if pad==more and areaKey and areaKey:IsShown() and M.CanArrange(entry) and entry:IsShown() then
+                    hiddenArea=entry
+                    entry:Hide() -- native positioning skips hidden prompts, leaving no gap
+                end
                 if pad == afterKey then afterIndex = #order+1 end
                 if pad == (GAMEPAD_FACE_RIGHT or 'PAD2') then beforeBack = #order end
             end
@@ -116,6 +136,8 @@ local function makeHint(id,padKey,label,afterKey)
         if not active then return end
         active = false
         prompt:Hide()
+        if hiddenArea and M.CanArrange(hiddenArea) then hiddenArea:Show() end
+        hiddenArea=nil
         pcall(position,current,false)
     end
     local function refreshHint(legend)
@@ -124,7 +146,7 @@ local function makeHint(id,padKey,label,afterKey)
             if not ok then removeHint() end
         end
     end
-    local function showHint(footer)
+    local function showHint(footer,showCenter)
         local legend = footer and footer.inputLegend
         local mix = InputPromptLegends and InputPromptLegends.InputPromptLegendMixin
         if not (legend and legend:IsVisible() and legend.promptContainerFrame
@@ -142,28 +164,18 @@ local function makeHint(id,padKey,label,afterKey)
             hooksecurefunc(legend,'ApplyDefaultPromptPositioning',refreshHint)
             current,prompt = legend,f
         end
-        if not active then
+        if not active or prompt:IsShown()~=showCenter then
             active=true
-            prompt:Show()
+            prompt:SetShown(showCenter)
             refreshHint(legend)
         end
     end
     return showHint,removeHint
 end
 local showHint,removeHint = makeHint('MapCatCenter',r3,T('定位自己', 'Recenter'),GAMEPAD_STICK_LEFT_PRESS or 'PADLSTICK')
-local showTry,hideTry = makeHint('MapCatTryOn', GAMEPAD_DPAD_RIGHT or 'PADDRIGHT', T('试穿', 'Try On'), GAMEPAD_DPAD_LEFT or 'PADDLEFT')
-function M.ShowTryHint(footer)
-    if not pcall(showTry,footer) then hideTry() end
-end
-M.HideTryHint = hideTry
-local showSort,hideSort = makeHint('MapCatSort', GAMEPAD_DPAD_RIGHT or 'PADDRIGHT', T('按等级排序', 'Sort by Level'), GAMEPAD_DPAD_LEFT or 'PADDLEFT')
-function M.ShowSortHint(footer)
-    if not pcall(showSort,footer) then hideSort() end
-end
-M.HideSortHint = hideSort
 
 function M.ResetCenter()
-    takeCenterKey(false)
+    takeMapKeys(nil,nil)
     removeHint()
     previous, index = nil, nil
     if M.atlas then M.atlas.r3Held = false end
@@ -204,9 +216,8 @@ function M.CenterTick(v,now)
         M.ResetCenter(); return
     end
     local down = readButton()
-    if down == nil then M.ResetCenter(); return end
-    -- Let an R3 press begun outside the map finish on its original binding.
-    if not down then takeCenterKey(true) end
+    takeMapKeys(footer,down)
+    if down==nil then index=nil end
     local pressed = down and previous==false
     previous = down
     if M.atlas then
@@ -218,5 +229,5 @@ function M.CenterTick(v,now)
         if not ok then M.lastError=tostring(err) end
     end
     -- A layout change in the legend must not disable map input.
-    if not pcall(showHint,footer) then removeHint() end
+    if not pcall(showHint,footer,down~=nil) then removeHint() end
 end

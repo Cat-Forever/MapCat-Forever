@@ -1,6 +1,8 @@
-# MapCat 0.4.3 · 魔兽世界：无限
+# MapCat 0.5.0 · 魔兽世界：无限
 
-适用于 1.60.1（Interface 16001）的原生手柄模式。保留原生世界地图窗口、任务栏、搜索框、任务详情和按键提示。
+适用于 1.60.1（Interface 16001）的原生手柄模式。世界地图沿用游戏的窗口，任务列表和详情由 MapCat 使用游戏内的字体、边框、底纹和物品图标绘制。
+
+**手柄窗口固定三列：世界地图｜任务列表｜任务详情。** 选中任务即可看目标、进度、正文和奖励。选中任务后按 **A** 或 **十字键 →** 进入详情，界面只提示「A 查看详情」。按 **B / ←** 返回同一行，列表不换页。全屏只看地图，按 ↑ 返回三列。`/mapcat preview` 只控制地图是否自动定位。
 
 ## 安装与使用
 
@@ -8,18 +10,21 @@
 
 - **双肩键 + 左侧面键**：在原生双肩快捷栏中（含战斗），用地图替换收拔武器。Xbox / Steam Deck 为 LB + RB + X，PS 为 L1 + R1 + □，任天堂布局为 L + R + Y。不会改变单按 X 的操作或永久键位。在 **选项 → 插件 → MapCat** 取消勾选「使用 LB + RB + X 打开地图」，即可保留原操作。
 - **跟随 M 键**：如果 M 原本绑定世界地图，而 DungeonNav 在副本内临时将它绑定到自己的按钮，组合键也会开关 DungeonNav。离开副本或关闭 DungeonNav 的地图键接管后，组合键恢复打开世界地图。战斗中沿用战前绑定，脱战后更新。输入 `/mapcat status` 查看当前目标。
-- 地图标题栏只保留 Questie 的 `Player:` 坐标，隐藏 `Cursor:` 和分隔线。光标旁的实时坐标提示仍可使用。
+- 窗口和全屏模式都隐藏原生标题文字，玩家坐标保留在标题栏左侧，切到列表或详情时也保留。Questie 写入坐标时只取 `Player:` 部分；否则 MapCat 直接读取玩家所在区域的坐标。光标旁的坐标独立显示。
 - **Questie 图标**：内置手柄地图放大到 2.5 倍起显示，全球视图和独立副本楼层不显示。任务筛选仍由 Questie 控制。使用共享图层的版本（如 12.22.1）可在开图后输入 `/mapcat diag` 查看接入状态。
-- 打开地图，在右侧任务栏推 **右摇杆上下** 或按 **十字键 ↑ / ↓**，按屏幕顺序逐行移动。轻推一次走一行，持续推住会连移，到首尾停止。无需滚动条，短列表同样可用。进入任务详情后，右摇杆仍按原生方式滚动正文。搜索框、可折叠分区和任务各占一个焦点，复选框、任务目标说明和图标不会成为独立行。金色条标出所选任务或分区。
+- 中间一列用 **右摇杆上下** 或 **十字键 ↑ / ↓** 逐行选择任务。选中分区时隐藏右侧详情，按 A 切换分区名称右侧的展开或收起图标。左菜单键搜索任务名或区域，B 清除搜索。X 切换聚焦；Y 打开当前任务或分区的选项，↑↓ 选择，A 确定，B 或 Y 关闭。放弃任务仍需游戏确认。任务左侧金色标记代表已聚焦，右侧勾号代表已追踪。原生箭头指向当前选中行，操作提示随手柄图标设置切换。
+- **记住分区折叠状态**：每个角色分别保存手动收起的分区，`/reload` 或重新登录后仍然有效。搜索和从追踪栏打开任务只临时展开相关分区，不会覆盖手动设置。
+- **任务等级标记**：精英任务在等级后显示 `+`（如 `[42+]`）。地下城和团本任务分别显示地图上的蓝色和绿色入口图标，精英标记可与入口图标同时显示。
+- **看边框判断当前操作列**：原生焦点边框（默认金色）和按键提示随操作切换。三列边框的上下沿与地图窗口外框对齐，地图左上角沿书本图标外侧绕过，详情滚动条留在框外。进入详情后，列表保留选中行底色，箭头收起；用 ↑↓ 查看物品奖励时，箭头指向物品。在列表中按 ← 切到地图，按 → 返回列表。切换操作列时播放原生提示音，平移和缩放地图时不响。
+- **详情中按 Y**，在右列打开当前任务的选项。按 B 或 Y 关闭菜单，继续阅读或查看原先选中的奖励。
+- **列表中按 Y**，菜单底部的三项操作针对整个任务追踪栏：「等级排序追踪」按等级从低到高排列已追踪任务，同级保持原顺序；「取消所有追踪」清空任务追踪；「追踪所有」保留已有追踪，按任务日志顺序添加到游戏上限。搜索和分区折叠不会限制范围，地图列表仍按区域分组。只操作当前区域请用菜单上方的本区选项。
 - 普通开图时以人物当前位置为中心。任务栏自动选中、恢复焦点或刷新列表时，不移动地图。从任务追踪器主动打开任务详情仍定位到该任务。
 - **移动时地图透明度**：在 **选项 → 插件 → MapCat** 中调整内置手柄地图的透明度（0%–90%，每档 5%，默认 50%）。数值越高，越容易看清地图后方的路；0% 关闭淡化。步行、跑步、自动跑和骑马时生效，停步或乘坐飞行路线时地图始终不透明。不影响键鼠地图。
 - 用十字键或右摇杆选中有地图点的任务，停留约 0.2 秒后地图平滑移到目标。不额外绘制光晕或任务坐标框，原来的任务图标保留。只预览，不修改超级追踪或路标。无精确点时不拿区域中心冒充任务目标。
-- 地图任务详情保留原生分组与提示，物品单列左对齐，占满奖励栏，名称使用原生左边距。右侧小字显示装备部位和类型（如「双手 剑」「腰带 布甲」）。名称过长时优先保留物品名，非装备不显示类型。用 **十字键 ↑ / ↓** 查看物品，到首尾停止。经验和金币在下方并排展示，不占用焦点。长列表会在选中最后一件物品时一并显示数值。无需左右键，不改动与 NPC 对话时的奖励选择。
-- 在地图任务详情选中可试穿的装备时，原生底栏显示 **→ 试穿**。非战斗时按十字键右，在原生试衣间预览当前装备；不选择或领取奖励。普通物品、经验和金币不接管右键。
-- 在任务详情按 **B**，按任务 ID 恢复刚才查看的那一行及滚动位置，不触发第二次地图预览。
-- 按 **←** 从任务栏或详情进入地图。左摇杆移动原生光标，靠边平移；右摇杆上下缩放。坐标条只显示区域名和 X/Y 百分比。等级保留在地图上方的区域名和副本图标处。即使光标静止，缩放和拖动也会重新换算。悬停在可识别的飞行点、副本入口、船只或飞艇上可显示额外提示。
+- 右侧详情用 **右摇杆** 滚动正文，**十字键 ↑ / ↓** 浏览物品。正文和奖励分别显示在羊皮纸与奖励框内。可滚动时，滑块上的右摇杆图标指示当前滚动位置。可选奖励和固定奖励分组展示，经验和金币使用独立图标，不占焦点。名称过长时优先保留物品名。选中可试穿装备后，按 **→** 在原生试衣间预览，不选择或领取物品。
+- 按 **←** 从任务列表进入地图。无缝地图不显示「Y 更多」，按 Y 不会打开区域下拉框。任务列表和任务详情的 Y 选项不受影响。左摇杆移动原生光标，靠边平移；右摇杆上下缩放。坐标条只显示区域名和 X/Y 百分比。等级保留在地图上方的区域名和副本图标处。即使光标静止，缩放和拖动也会重新换算。悬停在可识别的飞行点、副本入口、船只或飞艇上可显示额外提示。
 - 内置世界地图上，对准副本或团队副本入口按 **A** 不执行任何操作，地图位置和缩放保持不变。仍可用鼠标左键点击入口查看详情。
-- **→** 返回原生任务栏；全屏时先按 **↑** 恢复窗口。X、B、按下左摇杆等操作仍由原生界面和当前地图引擎处理。坐标条不会自己落针。
+- **→** 返回任务列表；全屏时先按 **↑** 恢复窗口。X、B、按下左摇杆等操作仍由原生界面和当前地图引擎处理。坐标条不会自己落针。
 
 - **按下右摇杆 R3** 在地图导航时将玩家移到视图中央，保持当前缩放，不改变路标或任务追踪。提示位于原生底部操作栏内。内置地图在战斗中也能回中；角色位置不可读时保持原视图。在任务栏、菜单和副本楼层不接管 R3。也可输入 `/mapcat center`。
 - 未定位到具体区域时不显示光标坐标，不用艾泽拉斯或大陆百分比代替。即使关掉坐标提示，R3 仍可定位。
@@ -34,32 +39,36 @@
 
 - `/mapcat shortcut off` 保留原生双肩键操作，`/mapcat shortcut on` 恢复地图快捷键。默认开启，跨登录保存，独立于其他地图功能。
 - `/mapcat fade` 查看移动时的透明度，`/mapcat fade 30` 设为 30%，`/mapcat fade 50` 恢复默认值。更改立即生效，跨登录保存。
-- `/mapcat stick` 切换右摇杆逐行导航和原生滚动。战斗限制期间暂停逐行模拟。
+- `/mapcat stick` 开关任务列表的右摇杆逐行导航。战斗限制期间暂停逐行模拟。
 - `/mapcat preview` 切换任务自动预览。
-- `/mapcat coords` 切换坐标条。
+- `/mapcat coords` 切换光标旁的坐标条，不影响标题栏的玩家坐标。
 - `/mapcat off` 暂停本插件；`/mapcat on` 恢复。外部 OpenMap 启用时，也可使用其菜单内的「MapCat · 手柄」开关。
 - 卸载只需在游戏关闭时移除 `MapCat` 文件夹。不需修改 OpenMap、Questie 或游戏按键。
 
 ## 兼容说明
 
-0.4.3 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
+0.5.0 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
 
 **兼容模式**：OpenMap 只是可选加载顺序，不是运行依赖。若同时启用，MapCat 让出绘图控制权，避免地图重复渲染。要使用内置地图，只启用 MapCat 即可；Questie 可选。
 
-战斗中，内置地图保留缩放、平移、R3 回中、可定位任务的预览、光标坐标与图层提示。列表高亮及非受保护控件的奖励排版继续更新。战斗期间不改写原生焦点、跳转和滚动目标，选中任务后再由地图跟随；脱战后恢复导航增强。支持战斗中双肩键开图。试穿仍限非战斗使用。战斗中更改快捷键设置在脱战后生效。独立副本楼层图和入口选择框打开时，暂时隐藏世界地图坐标，避免显示底图位置。
+战斗中，内置地图保留缩放、平移、R3 回中、可定位任务的预览、光标坐标与图层提示。战斗期间暂停接管按键，跟随游戏焦点；受保护的窗口调整及导航增强等到脱战后执行。支持战斗中双肩键开图。试穿仍限非战斗使用。战斗中更改快捷键设置在脱战后生效。独立副本楼层图和入口选择框打开时，暂时隐藏世界地图坐标，避免显示底图位置。
 
 MapCat 使用自己的 `MapCatDB`、`MapCatAtlasDB` 和 `MapCatAtlasCharDB`，运行时不修改原 OpenMap 的存档。内置飞行点模块不读取其他插件的存档，也不需要角色名或服务器名。飞行点按原版方式以节点名称记录在 `MapCatAtlasCharDB.worldmap.padFlightsKnown` 中。内置地图使用 OpenMap contributors 的 MIT 代码和数据（见 `Atlas/LICENSE.txt`，本机版本汉化：夜月），移植时隔离了命名空间与存档，单独启动手柄渲染，未集成外部启动器、分享或设置窗口。
 
 ## English
 
-MapCat 0.4.3 is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
+In details, Y opens a menu in the right pane for the current quest only. In the list, the last three Y menu actions sort watched quests by level (lowest first), untrack all, or track all eligible quests up to the game limit. They ignore search and collapsed zones. Zone actions above the divider affect only that zone.
+
+The windowed gamepad map always uses three columns: map, quest list and details. MapCat draws both quest panes using the client's artwork. On a quest row, A or D-pad right opens details. Only A is shown in the prompt. B or Left returns to the same row. Zone headers hide the detail pane. Each character keeps their collapsed zones across reloads and logins. Searches and tracker links reveal matching quests temporarily. Y opens options for the selected quest or group; B or Y closes them. Full screen remains map-only.
+
+MapCat 0.5.0 is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
 
 - Hold both bumpers and press the left face button to open the map (including combat). Disable **Open the map with LB + RB + X** under **Options → AddOns → MapCat** or use `/mapcat shortcut off` to keep the native action. Use `/mapcat shortcut on` to restore it.
 - If M is bound to the world map, the shortcut follows temporary button overrides such as DungeonNav's in dungeons. Otherwise it opens the world map. Changes during combat apply afterward. Check the current target with `/mapcat status`.
 - Adjust **Map transparency while moving** under **Options → AddOns → MapCat** (0–90% in steps of 5%, default 50%). Higher values reveal more of the world. Use `/mapcat fade` to check the value or `/mapcat fade 0` to disable fading. Changes apply immediately and persist across logins. The built-in gamepad map stays opaque while stopped or on a flight path. Keyboard and mouse map settings are unchanged.
-- Move through quests with D-pad up/down or the right stick. Pause to preview a quest without changing your waypoint. B returns to the same row. In details, the right stick scrolls the text; D-pad up/down inspects item rewards and right tries on compatible gear.
+- Move through quests with D-pad up/down or the right stick. A `+` after the level marks an elite quest. Blue and green portal icons mark dungeon and raid quests respectively. The gold quest icon indicates focus; the checkmark indicates a watched quest. The native focus border and prompts follow the active pane. While reading details, the quest stays highlighted and the arrow reappears when you select an item reward. Pause to preview a quest without changing your waypoint. B returns to the same row. In details, the right stick scrolls the parchment. Choice rewards and fixed rewards are grouped separately, and XP and money use non-selectable icon cells. The D-pad up/down inspects item rewards and right tries on compatible gear.
 - The built-in map shows Questie icons from 2.5× zoom, with Questie's own filters. For versions using a shared layer (such as 12.22.1), open the map and type `/mapcat diag` to check the connection.
-- D-pad left focuses the map. Pan with the left stick, zoom with the right stick, and press R3 to recenter. D-pad right returns to quests. Zoom in for entrances, flight points, ports and zeppelins. Open a flight master's map on each continent to refresh the current character's learned routes; no flight is required.
+- Both windowed and full-screen maps hide the stock heading and keep player coordinates on the left, even without Questie. `/mapcat coords` toggles only the cursor readout. D-pad left from the list focuses the map. All three focus outlines align with the top and bottom of the map window. The map outline wraps around the book portrait, and the details scrollbar stays outside the highlight. The seamless map omits the Y area dropdown and its prompt; both quest panes keep their Y menus. Pan with the left stick, zoom with the right stick, and press R3 to recenter. D-pad right returns to quests. Zoom in for entrances, flight points, ports and zeppelins. Open a flight master's map on each continent to refresh the current character's learned routes; no flight is required.
 - On the built-in world map, pressing A over a dungeon or raid entrance does nothing. Left-click the entrance with the mouse to open its details.
 - Type `/mapcat` for help, `/mapcat status` for layer counts, `/mapcat diag` for troubleshooting. In combat the built-in map keeps zoom, pan, R3 recentering, quest previews, coordinates, pins, highlights and unprotected reward layout. Previews require a known location. Changes to the shortcut setting, the dressing room and protected navigation changes wait until out of combat. The add-on never ships player records.
 
