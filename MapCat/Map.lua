@@ -75,6 +75,7 @@ function M.ReadView()
     if w < 1 or h < 1 then return end
     local canvas, id, z
     if kind == 'native' then
+        if M.NativeBattleground() then return end -- no world-map HUD, recenter or quest glide
         canvas, id = M.map.ScrollContainer.Child, M.map:GetMapID()
     elseif kind == 'pad' then
         if api and api.GetPadMap then

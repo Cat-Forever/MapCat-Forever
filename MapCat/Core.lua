@@ -7,6 +7,13 @@ local function say(message) print('|cffffcd73MapCat|r  '..message) end
 local function padUI()
     return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled()
 end
+-- Only yield our own canvas. A separately installed OpenMap owns its rendering.
+-- Check the player's instance, not the zone currently selected on the map.
+function M.NativeBattleground()
+    if not (M.atlas and IsInInstance) then return false end
+    local _, kind = IsInInstance()
+    return M.atlas.Safe.Value(kind) == 'pvp'
+end
 function M.Locked()
     if InCombatLockdown() then return true end
     local group = Enum and Enum.AddOnRestrictionType
@@ -100,7 +107,7 @@ local function tick(now)
     if not warned and waitingSince and now-waitingSince > .65 then
         waitingSince = nil
         local kind = M.MapMode()
-        if kind == 'native' then
+        if kind == 'native' and not M.NativeBattleground() then
             warned = true
             say(T('未接上全局地图，当前为原生分区图。输入 /mapcat diag 可查看原因。', 'Using the native zone map instead of the seamless map. Type /mapcat diag for details.'))
         end
@@ -223,11 +230,16 @@ local function flag(on) return on and T('|cff88deac开|r', '|cff88deacOn|r') or 
 local function status()
     local kind, _, mod = M.MapMode()
     local view = ({native=T('原生分区', 'Native zone'), pad=M.atlas and T('MapCat 内置全局', 'MapCat built-in world map') or T('OpenMap 手柄', 'OpenMap gamepad'), stitched=T('OpenMap 拼接', 'OpenMap stitched')})[kind]
+    local battleground = kind == 'native' and M.NativeBattleground()
+    if battleground then view = T('原生战场', 'Native battleground') end
+    local preview = battleground and M.db.preview and T('暂停', 'Paused') or flag(M.db.preview)
     if not M.map or not M.map:IsVisible() then view = T('未打开', 'Closed') end
-    say('0.5.0  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
-        T('   任务行 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..flag(M.db.preview)..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
+    say('0.5.1  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
+        T('   任务行 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..preview..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
     if M.columnStatus then say(T('三列地图：','Map columns: ')..M.columnStatus) end
-    for _, line in ipairs(M.AtlasStatus(kind, mod)) do say(line) end
+    if not battleground then
+        for _, line in ipairs(M.AtlasStatus(kind, mod)) do say(line) end
+    end
     say(T('双肩键 + 左侧面键：', 'Bumpers + left face button: ')..M.ShortcutStatus())
     if M.lastError then say(T('上次异常：', 'Last error: ')..M.lastError) end
 end
@@ -286,7 +298,7 @@ SlashCmdList.MAPCAT = function(text)
     status()
 end
 
-for _, event in ipairs({'ADDON_LOADED','PLAYER_LOGIN','INPUT_DEVICE_INTERFACE_TRANSITION',
+for _, event in ipairs({'ADDON_LOADED','PLAYER_LOGIN','PLAYER_ENTERING_WORLD','ZONE_CHANGED_NEW_AREA','INPUT_DEVICE_INTERFACE_TRANSITION',
     'PLAYER_REGEN_ENABLED','PLAYER_REGEN_DISABLED','QUEST_WATCH_LIST_CHANGED','SUPER_TRACKING_CHANGED',
     'QUEST_LOG_UPDATE','QUEST_TURNED_IN','UI_SCALE_CHANGED'}) do
     driver:RegisterEvent(event)
@@ -310,6 +322,13 @@ driver:SetScript('OnEvent', function(_, event, name)
     elseif event == 'PLAYER_LOGIN' then
         loggedIn = true
         M.ActivateAtlas(); attach(); registerMenu(); registerSettings()
+    elseif event == 'PLAYER_ENTERING_WORLD' or event == 'ZONE_CHANGED_NEW_AREA' then
+        -- The map may stay open across a transfer. Switch canvases without
+        -- stopping the journal or changing the saved map/preview settings.
+        if M.atlas then
+            if M.map and M.map:IsShown() then M.ActivateAtlas() end
+            M.RefreshCenterKey()
+        end
     elseif event == 'INPUT_DEVICE_INTERFACE_TRANSITION' then
         C_Timer.After(0, function() M.ActivateAtlas(); M.RefreshCenterKey(); refresh() end)
     elseif event == 'PLAYER_REGEN_DISABLED' then

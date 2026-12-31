@@ -31,25 +31,27 @@ local function prepareKey(parent,name,button)
     return key
 end
 
-local function setupKey(key,parent,name,button)
-    if key==nil and M.db.enabled and M.CanArrange(parent) then
+local function setupKey(key,parent,name,button,enabled)
+    if key==nil and enabled and M.CanArrange(parent) then
         local ok,result=pcall(prepareKey,parent,name,button)
         if not ok then M.lastError=button..': '..tostring(result); return false end
         key=result
     end
     if key then
-        key:SetAttribute('mc-combat',M.atlas~=nil and M.db.enabled)
-        if not M.db.enabled then key:Hide() end
+        key:SetAttribute('mc-combat',M.atlas~=nil and enabled)
+        if not enabled then key:Hide() end
     end
     return key
 end
 
 function M.RefreshCenterKey()
     if not M.map or M.Locked() then return end
+    -- Do not let the combat state driver reclaim Blizzard's battleground keys.
+    local enabled=M.db.enabled and not M.NativeBattleground()
     local footer=M.map.worldMapFooter
     local legend=footer and footer.inputLegend
-    centerKey=setupKey(centerKey,legend or M.map.ScrollContainer.gamepadOverlayFrame,'MapCatRecenterKey',r3)
-    areaKey=setupKey(areaKey,legend,'MapCatAreaKey',more)
+    centerKey=setupKey(centerKey,legend or M.map.ScrollContainer.gamepadOverlayFrame,'MapCatRecenterKey',r3,enabled)
+    areaKey=setupKey(areaKey,legend,'MapCatAreaKey',more,enabled)
 end
 
 local function takeMapKeys(footer,down)

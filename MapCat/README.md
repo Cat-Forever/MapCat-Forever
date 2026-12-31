@@ -1,4 +1,4 @@
-# MapCat 0.5.0 · 魔兽世界：无限
+# MapCat 0.5.1 · 魔兽世界：无限
 
 适用于 1.60.1（Interface 16001）的原生手柄模式。世界地图沿用游戏的窗口，任务列表和详情由 MapCat 使用游戏内的字体、边框、底纹和物品图标绘制。
 
@@ -9,6 +9,7 @@
 将压缩包内的 MapCat 文件夹放到 `_forever_\Interface\AddOns`，确保 `MapCat\MapCat.toc` 只套一层目录。完全退出并重启游戏，启用 MapCat 和原生手柄界面。独立包使用自己的 `MapCat/Media/`，无需安装 OpenMap。中文客户端使用中文提示，英文客户端使用英文提示。其他语言默认使用英文，地名和物品名优先采用游戏客户端提供的文本。
 
 - **双肩键 + 左侧面键**：在原生双肩快捷栏中（含战斗），用地图替换收拔武器。Xbox / Steam Deck 为 LB + RB + X，PS 为 L1 + R1 + □，任天堂布局为 L + R + Y。不会改变单按 X 的操作或永久键位。在 **选项 → 插件 → MapCat** 取消勾选「使用 LB + RB + X 打开地图」，即可保留原操作。
+- **战场**：内置地图在战场里让出左栏，显示游戏原生战场地图，选中任务不会平移地图。窗口模式仍保留任务列表和详情。离开战场后自动恢复无缝地图和原有预览设置。
 - **跟随 M 键**：如果 M 原本绑定世界地图，而 DungeonNav 在副本内临时将它绑定到自己的按钮，组合键也会开关 DungeonNav。离开副本或关闭 DungeonNav 的地图键接管后，组合键恢复打开世界地图。战斗中沿用战前绑定，脱战后更新。输入 `/mapcat status` 查看当前目标。
 - 窗口和全屏模式都隐藏原生标题文字，玩家坐标保留在标题栏左侧，切到列表或详情时也保留。Questie 写入坐标时只取 `Player:` 部分；否则 MapCat 直接读取玩家所在区域的坐标。光标旁的坐标独立显示。
 - **Questie 图标**：内置手柄地图放大到 2.5 倍起显示，全球视图和独立副本楼层不显示。任务筛选仍由 Questie 控制。使用共享图层的版本（如 12.22.1）可在开图后输入 `/mapcat diag` 查看接入状态。
@@ -47,7 +48,7 @@
 
 ## 兼容说明
 
-0.5.0 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
+MapCat 内置手柄专用的地图拼接、分区与等级、飞行点、码头、飞艇、任务、路标和副本入口绘制逻辑。使用右摇杆以光标为中心缩放，保留暴雪原生地图窗口和导航。采用 OpenMap 分级显示：全球视图隐藏副本和交通标识，放大后先出现副本入口，继续放大可见飞行点、港口和飞艇。全局图通过手柄界面启用，键鼠界面不接管地图。
 
 **兼容模式**：OpenMap 只是可选加载顺序，不是运行依赖。若同时启用，MapCat 让出绘图控制权，避免地图重复渲染。要使用内置地图，只启用 MapCat 即可；Questie 可选。
 
@@ -61,9 +62,10 @@ In details, Y opens a menu in the right pane for the current quest only. In the 
 
 The windowed gamepad map always uses three columns: map, quest list and details. MapCat draws both quest panes using the client's artwork. On a quest row, A or D-pad right opens details. Only A is shown in the prompt. B or Left returns to the same row. Zone headers hide the detail pane. Each character keeps their collapsed zones across reloads and logins. Searches and tracker links reveal matching quests temporarily. Y opens options for the selected quest or group; B or Y closes them. Full screen remains map-only.
 
-MapCat 0.5.0 is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
+MapCat is a standalone gamepad world map and quest log for WoW Forever 1.60.1 (Interface 16001). Extract the packaged `MapCat` folder to `_forever_/Interface/AddOns/` and restart the client. Enable MapCat and the native gamepad interface. No OpenMap installation is needed. If both add-ons are enabled, OpenMap renders the map to avoid double drawing. Questie is optional. Controls, prompts and help follow the client's text locale (Chinese or English; English fallback).
 
 - Hold both bumpers and press the left face button to open the map (including combat). Disable **Open the map with LB + RB + X** under **Options → AddOns → MapCat** or use `/mapcat shortcut off` to keep the native action. Use `/mapcat shortcut on` to restore it.
+- In battlegrounds the built-in renderer yields to the native map. The quest panes stay available in windowed mode, but selecting a quest does not pan the map. Leaving restores the seamless map and your preview preference.
 - If M is bound to the world map, the shortcut follows temporary button overrides such as DungeonNav's in dungeons. Otherwise it opens the world map. Changes during combat apply afterward. Check the current target with `/mapcat status`.
 - Adjust **Map transparency while moving** under **Options → AddOns → MapCat** (0–90% in steps of 5%, default 50%). Higher values reveal more of the world. Use `/mapcat fade` to check the value or `/mapcat fade 0` to disable fading. Changes apply immediately and persist across logins. The built-in gamepad map stays opaque while stopped or on a flight path. Keyboard and mouse map settings are unchanged.
 - Move through quests with D-pad up/down or the right stick. A `+` after the level marks an elite quest. Blue and green portal icons mark dungeon and raid quests respectively. The gold quest icon indicates focus; the checkmark indicates a watched quest. The native focus border and prompts follow the active pane. While reading details, the quest stays highlighted and the arrow reappears when you select an item reward. Pause to preview a quest without changing your waypoint. B returns to the same row. In details, the right stick scrolls the parchment. Choice rewards and fixed rewards are grouped separately, and XP and money use non-selectable icon cells. The D-pad up/down inspects item rewards and right tries on compatible gear.

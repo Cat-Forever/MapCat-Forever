@@ -4,6 +4,11 @@
 
 ## 中文
 
+### 0.5.1 · 战场地图 · 2027-01-01
+
+- 修复内置无缝地图遮住原生战场地图的问题。窗口模式保留任务列表和详情，地图焦点下的 **R3** 和 **Y** 交回游戏处理。
+- 战场内选中任务仍可查看详情，但不会移动地图。离开战场后自动恢复无缝地图和原有的任务预览设置。
+
 ### 0.5.0 · 三列地图与任务日志 · 2026-12-31
 
 - 窗口模式并排显示**世界地图、任务列表和任务详情**。选中任务即可预览目标、进度和奖励，选中分区标题时隐藏详情。全屏模式仍只显示地图。
@@ -69,6 +74,11 @@
 - 插件安装包与角色存档分离，不随包分发角色数据。
 
 ## English
+
+### 0.5.1 · Battleground maps · 2027-01-01
+
+- Fixed the built-in seamless map covering the native battleground map. Both quest panes remain available in windowed mode. With the map focused, the game handles **R3** and **Y**.
+- Selecting a quest in a battleground updates its details without moving the map. Leaving restores the seamless map and your previous quest preview setting.
 
 ### 0.5.0 · Three-column map and quest log · 2026-12-31
 

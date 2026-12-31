@@ -83,7 +83,8 @@ local RememberWaypoint          -- (below: the waypoint as last seen, for the le
 local function Clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
 
 local function On()
-	return mod.db and mod.db.padView and not mod.enabled and mod.PadUI and mod.PadUI() or false
+	return mod.db and mod.db.padView and not mod.enabled and mod.PadUI and mod.PadUI()
+		and not M.NativeBattleground() or false
 end
 
 --------------------------------------------------------------------------------
@@ -1434,10 +1435,8 @@ local function Setup()
 	end)
 	diag.questHooks = (diag.questHooks and diag.questHooks .. ", " or "") .. ns.T("焦点", "focus")
 
-	ns.RegisterEvent(owner, "INPUT_DEVICE_INTERFACE_TRANSITION", function()
-		if map:IsShown() then if On() then Show() else Hide() end end
-	end)
-	if map:IsShown() then Show() end
+	ns.RegisterEvent(owner, "INPUT_DEVICE_INTERFACE_TRANSITION", mod.MapCatRefreshView)
+	mod.MapCatRefreshView()
 end
 
 -- WorldMap.lua's OnEnable, with the Gamepad UI on and padView chosen (OpenMap's usual map waiting)
@@ -1455,9 +1454,10 @@ function mod.StartPadView()
 	end
 end
 
--- MapCat: switching the companion off must restore Blizzard's canvas immediately.
+-- MapCat: hand the canvas back on disable or battleground entry, even while open.
 function mod.MapCatRefreshView()
-    if not (map and view and map:IsShown()) then return end
-    if On() and not view:IsShown() then Show()
-    elseif not On() and view:IsShown() then Hide() end
+	if not (map and view and map:IsShown()) then return end
+	local want = On()
+	if want and not view:IsShown() then Show()
+	elseif not want and view:IsShown() then Hide() end
 end
