@@ -4,7 +4,7 @@
 
 用手柄在《魔兽世界：无限》的原生地图里看路线、翻任务、试装备。开图先看自己，选中任务再看目标，按 **B** 回到刚才那一行。
 
-**v0.5.1** · WoW Forever `1.60.1` · Interface `16001` · 中文 / English · [English](#english) · [完整说明](MapCat/README.md) · [更新日志](CHANGELOG.md)
+**v0.5.2** · WoW Forever `1.60.1` · Interface `16001` · 中文 / English · [English](#english) · [完整说明](MapCat/README.md) · [更新日志](CHANGELOG.md)
 
 ## 安装
 
@@ -12,7 +12,9 @@
 
 1. 完全退出游戏，从 [最新发布页](https://github.com/Cat-Forever/MapCat-Forever/releases/latest) 下载 `MapCat-版本号-Forever.zip`，将压缩包里的 **`MapCat`** 文件夹解压到 `_forever_/Interface/AddOns/`。
 2. 确认 `AddOns/MapCat/MapCat.toc` 与 `AddOns/MapCat/Media/Textures/` 都存在。
-3. 重启游戏，启用 MapCat 和原生手柄界面。Questie 可选。如果同时启用了 OpenMap，MapCat 会让它负责绘图，避免重复渲染。
+3. 重启游戏，启用 MapCat 和原生手柄界面。Questie 和 Polestar 均可选。如果同时启用了 OpenMap，MapCat 会让它负责绘图，避免重复渲染。
+
+**Polestar 导航**：内置地图放大到 3 倍起显示路线和图钉。缩到总览或打开副本楼层时自动隐藏，不影响小地图。开图输入 `/mapcat diag` 可查看图层状态。
 
 在「选项 → 插件 → MapCat」取消勾选「使用 LB + RB + X 打开地图」，或输入 `/mapcat shortcut off`，即可保留原生操作。`/mapcat shortcut on` 恢复。界面自动跟随中英文客户端。
 
@@ -52,13 +54,15 @@ The full build includes hand-drawn dungeon floors, ocean chart textures and terr
 
 Open the map in or out of combat with both bumpers and the left face button. The windowed map uses three fixed columns: map, quest list and details. Move through quests with D-pad up/down or the right stick. Press A or D-pad right on a quest for details, then B or Left to return. Your character’s coordinates stay on the left of the title bar, independently of the cursor. The native focus border follows the active pane, with a sound when switching between map, list and details. Collapsed zones are saved per character. In the list, press Y to sort the tracker by level, untrack all, or track all eligible quests up to the game limit. In details, Y opens options for the current quest only. Press left for the map, use the right stick to zoom, and click R3 to recenter. On a quest detail page, the right stick scrolls text, up/down selects rewards, and right previews dressable gear. B restores the original quest row. The built-in map, R3, quest previews and visual overlays stay active in combat when location data is available. Protected navigation changes and try-on remain out of combat only. Visit a flight master on each continent to populate that character’s flight list.
 
+The built-in map supports Polestar routes and pins at 3× zoom and above. Zoom out or open a dungeon floor to hide the navigation overlay. The minimap is unaffected. Type `/mapcat diag` with the map open to check the layer.
+
 In battlegrounds, the built-in renderer leaves the native map visible alongside both quest panes. Selecting a quest does not move the map. Leaving restores the seamless map and your preview preference.
 
 Adjust **Map transparency while moving** under Options → AddOns → MapCat (0–90%, default 50%). Use `/mapcat fade 0` to disable fading. The built-in gamepad map stays opaque when stopped or on a flight path.
 
 ## Packaging and credits
 
-Run `python tools/package.py` (Python 3.9+) for the full `dist/MapCat-0.5.1-Forever.zip`. The optional `--review` variant omits the hand-drawn layers for comparison. The builder verifies the texture manifest and only reads the checkout, never game installations or saved variables. No Python is needed to play.
+Run `python tools/package.py` (Python 3.9+) for the full `dist/MapCat-0.5.2-Forever.zip`. The optional `--review` variant omits the hand-drawn layers for comparison. The builder verifies the texture manifest and only reads the checkout, never game installations or saved variables. No Python is needed to play.
 
 **地图美术 / Artwork:** 手绘副本地图、海图和区域补图作者为 [Santiago Reyes](https://sreyesmaps.com/post/proyecto-atlas-de-azeroth-forever)。请保留原始水印、游戏内署名及来源声明。Hand-drawn dungeon maps, chart and terrain fills by Santiago Reyes. Game artwork by Blizzard Entertainment. Neither is covered by the code's MIT license. See [asset credits](MapCat/Media/NOTICE.md) and the [upstream texture notice](MapCat/Media/Textures/Forever/NOTICE.md).
 

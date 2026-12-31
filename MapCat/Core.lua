@@ -234,7 +234,7 @@ local function status()
     if battleground then view = T('原生战场', 'Native battleground') end
     local preview = battleground and M.db.preview and T('暂停', 'Paused') or flag(M.db.preview)
     if not M.map or not M.map:IsVisible() then view = T('未打开', 'Closed') end
-    say('0.5.1  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
+    say('0.5.2  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
         T('   任务行 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..preview..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
     if M.columnStatus then say(T('三列地图：','Map columns: ')..M.columnStatus) end
     if not battleground then

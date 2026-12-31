@@ -6,18 +6,39 @@ local atlas = M.atlas
 local mod, S, started
 if atlas then
     mod, S = atlas:GetModule('worldmap'), atlas.MapStitch
+    local finite = atlas.Safe.Finite
     M.atlasAPI = {
-        version = 'built-in',
+        -- PadView covers Blizzard's canvas. It does NOT stitch that canvas,
+        -- even in combat. Consumers such as Polestar distinguish the two.
+        major = 1, version = 1,
+        IsStitched = function() return false end,
         Showing = function() return mod.PadViewShown() and 'pad' or false end,
         GetPadMap = function() return mod.PadMap() end,
+        PadCursorPosition = function() return mod.PadMapCursor() end,
+        ArtTopLevel = function() return S.artTop end,
         MapAt = function(u,v)
-            if not S.IsBuilt() then return end
+            if not S.IsBuilt() or not finite(u,v) then return end
             local path = S.ChainAt(u,v)
             return path[#path]
         end,
-        MapFromWorld = function(id,u,v) if S.Rect(id) then return mod.FromWorld(id,u,v) end end,
-        WorldFromMap = function(id,x,y) if S.Rect(id) then return mod.ToWorld(id,x,y) end end,
+        MapFromWorld = function(id,u,v)
+            if finite(id,u,v) and id > 0 and S.Rect(id) then return mod.FromWorld(id,u,v) end
+        end,
+        WorldFromMap = function(id,x,y)
+            if finite(id,x,y) and id > 0 and S.Rect(id) then return mod.ToWorld(id,x,y) end
+        end,
     }
+    -- Publish before PLAYER_LOGIN (when consumers look for OpenMapAPI). Only
+    -- expose the position API, not the module, DB, or a claim of full v7 support.
+    -- Keep our own dispatch table private even if an addon wraps a public call.
+    if _G.OpenMap == nil and _G.OpenMapAPI == nil then
+        local api = {}
+        for k, v in pairs(M.atlasAPI) do api[k] = v end
+        -- These calls are for the stitched desktop canvas only.
+        api.GetView = function() return nil end
+        api.ShowWorld = function() return false end
+        _G.OpenMapAPI = api
+    end
 end
 
 local function activate()

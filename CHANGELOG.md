@@ -4,6 +4,11 @@
 
 ## 中文
 
+### 0.5.2 · Polestar 导航 · 2027-01-01
+
+- 修复 Polestar 路线只在小地图显示的问题。内置手柄地图提供 `OpenMapAPI` 坐标和视图接口，无需安装 OpenMap；已有接口不会被覆盖。
+- 放大到 3 倍起显示 Polestar 导航图层，缩到总览或查看副本楼层时隐藏。开图输入 `/mapcat diag` 可检查状态。
+
 ### 0.5.1 · 战场地图 · 2027-01-01
 
 - 修复内置无缝地图遮住原生战场地图的问题。窗口模式保留任务列表和详情，地图焦点下的 **R3** 和 **Y** 交回游戏处理。
@@ -74,6 +79,11 @@
 - 插件安装包与角色存档分离，不随包分发角色数据。
 
 ## English
+
+### 0.5.2 · Polestar navigation · 2027-01-01
+
+- Fixed Polestar routes appearing only on the minimap. The built-in gamepad map provides `OpenMapAPI` position and view queries without requiring OpenMap or replacing an existing API.
+- Polestar navigation appears from 3× zoom and hides in overview and dungeon floor views. Use `/mapcat diag` with the map open to check the overlay.
 
 ### 0.5.1 · Battleground maps · 2027-01-01
 

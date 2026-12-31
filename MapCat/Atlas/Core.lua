@@ -11,7 +11,7 @@ local ADDON, ns = ...
 local T = ns.T
 ns = ns.atlas
 if not ns then return end  -- MapCat: an external OpenMap is already loaded.
--- Private to MapCat; never register OpenMap or its API globals.
+-- Keep the engine private. AtlasBridge publishes only the map position API.
 
 ns.T = T
 ns.name = ADDON
