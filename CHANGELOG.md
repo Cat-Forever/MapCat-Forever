@@ -4,6 +4,12 @@
 
 ## 中文
 
+### 0.5.3 · 战斗中任务栏修复 · 2027-01-01
+
+- 修复战斗中三列地图的布局和手柄操作问题。战斗中改为**地图｜MapCat 任务栏**两列，任务列表和详情共用右栏。脱战后自动恢复三列，不用重新开图。
+- **战斗中**，在任务行按 **A** 查看详情，按 **B** 回到原任务行和滚动位置，在列表再按 **B** 关闭地图。隐藏搜索框和乱跳的导航箭头，保留选中行底色；列表和详情均停用 **X** 聚焦和 **Y** 选项。
+- **非战斗时**，按 **→** 或 **A** 进入详情，按 **←** 返回列表，按 **B** 直接关闭地图。同步更新按键提示，详情焦点边框包住滚动条，并增加列表底部按键提示条的上下内边距。
+
 ### 0.5.2 · Polestar 导航 · 2027-01-01
 
 - 修复 Polestar 路线只在小地图显示的问题。内置手柄地图提供 `OpenMapAPI` 坐标和视图接口，无需安装 OpenMap；已有接口不会被覆盖。
@@ -78,6 +84,12 @@
 - 插件安装包与角色存档分离，不随包分发角色数据。
 
 ## English
+
+### 0.5.3 · Combat quest log fixes · 2027-01-01
+
+- Fixed layout and gamepad navigation issues in combat. The window now shows the map and a single MapCat quest pane that switches between the list and details. Three columns return automatically after combat.
+- **In combat**, press **A** on a quest for details, **B** to return to the same row and scroll position, and **B** again to close the map. The row highlight remains, but search and the jumping navigation arrow are hidden. **X** (focus) and **Y** (options) are disabled in both quest views.
+- **Out of combat**, press **Right** or **A** for details, **Left** to return to the list, or **B** to close the map directly. Updated the prompts, extended the detail outline around the scrollbar, and added vertical padding inside the list footer.
 
 ### 0.5.2 · Polestar navigation · 2027-01-01
 

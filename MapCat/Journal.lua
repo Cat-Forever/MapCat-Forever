@@ -6,6 +6,9 @@ local min, max = math.min, math.max
 local GOLD, IVORY, INK, BROWN = {1,.82,.34}, {.98,.94,.82}, {.17,.105,.055}, {.39,.17,.05}
 local ROW, ITEM, MAX_ITEMS = 29, 34, 4
 local HEADER_PAD, SCROLL_GUTTER = 9, 22
+local LIST_TOP, COMBAT_LIST_TOP = 69, 40
+local HINT_HEIGHT, BAR_INSET, BAR_GAP = 24, 6, 5
+local MIN_BAR_HEIGHT, MAX_BAR_HEIGHT = HINT_HEIGHT + 2*6, HINT_HEIGHT + 2*10
 local DETAIL_BAR_HEIGHT = 52
 local STORY_TOP, REWARD_TOP, REWARD_INSET = 43, 52, 16
 local REWARD_HEADING_GAP = 6
@@ -38,11 +41,13 @@ local H = {
     unfocus = {T('取消聚焦','Unfocus'),GAMEPAD_FACE_LEFT},
     options = {T('选项','Options'),GAMEPAD_FACE_TOP},
     confirm = {T('确定','Confirm'),GAMEPAD_FACE_BOTTOM},
-    details = {T('查看详情','Details'),GAMEPAD_FACE_BOTTOM},
+    details = {T('查看详情','Details'),GAMEPAD_DPAD_RIGHT},
+    openPage = {T('查看详情','Details'),GAMEPAD_FACE_BOTTOM},
     expand = {T('展开','Expand'),GAMEPAD_FACE_BOTTOM},
     collapse = {T('收起','Collapse'),GAMEPAD_FACE_BOTTOM},
     rewards = {T('奖励','Items'),GAMEPAD_DPAD_VERTICAL},
     try = {T('试穿','Try on'),GAMEPAD_DPAD_RIGHT},
+    close = {T('关闭地图','Close map'),GAMEPAD_FACE_RIGHT},
     back = {T('返回','Back'),GAMEPAD_FACE_RIGHT},
 }
 local function prompts(panel,...)
@@ -70,13 +75,13 @@ local function prompts(panel,...)
 end
 
 -- All three outlines share the window's top and bottom, including its title
--- bar. Only the sides follow the individual pane, not its scrollable content.
-local function focusBorder(panel,layout)
+-- bar. The details outline also spans the scrollbar up to the window edge.
+local function focusBorder(panel,layout,rightEdge)
     local layer=CreateFrame('Frame',nil,panel)
     layer:SetPoint('TOP',M.map,'TOP')
     layer:SetPoint('BOTTOM',M.map,'BOTTOM')
     layer:SetPoint('LEFT',panel,'LEFT')
-    layer:SetPoint('RIGHT',panel,'RIGHT')
+    layer:SetPoint('RIGHT',rightEdge or panel,'RIGHT')
     layer:SetFrameLevel(panel:GetFrameLevel()+7)
     -- FrameGlowTemplate reads its parent's layout on load. Fade the parent
     -- independently of the opacity set by the client's focus preference.
@@ -122,10 +127,9 @@ local function panel(parent,side,width,paper)
     fill(f,'OVERLAY','questlog-frame')
     local trim = texture(f,'OVERLAY')
     trim:SetAtlas('questlog-frame-filigree',true); trim:SetPoint('TOP',0,1)
-    f.border=focusBorder(f)
     f.prompts = {}
     f.hint = CreateFrame('Frame',nil,f)
-    f.hint:SetHeight(24)
+    f.hint:SetHeight(HINT_HEIGHT)
     if paper then
         -- The native details page reserves its top frame for Back and
         -- actions, leaving the quest title inside the scrolling parchment.
@@ -134,7 +138,9 @@ local function panel(parent,side,width,paper)
         f.hint:SetPoint('TOP',0,-10)
     else
         local bar = texture(f,'ARTWORK','common-button-list-collapseExpand')
-        bar:SetPoint('BOTTOMLEFT',6,6); bar:SetPoint('BOTTOMRIGHT',-6,6); bar:SetHeight(25)
+        bar:SetPoint('BOTTOMLEFT',BAR_INSET,BAR_INSET); bar:SetPoint('BOTTOMRIGHT',-BAR_INSET,BAR_INSET)
+        bar:SetHeight(MIN_BAR_HEIGHT)
+        f.hintBar=bar
         f.hint:SetPoint('CENTER',bar,'CENTER')
         f.title = label(f,'GameFontNormalLarge',GOLD,'CENTER')
         f.title:SetScale(.9); f.title:SetPoint('TOP',0,-17); f.title:SetWidth(width-30)
@@ -258,10 +264,14 @@ function M.NewJournal(log,width,step)
     -- Raise only our journal, below native context menus and item tooltips.
     root:SetFrameStrata('DIALOG')
     root:SetFrameLevel(max(16,log:GetFrameLevel()+1))
-    ui.root = root
+    ui.root,ui.listTop = root,LIST_TOP
+    -- Cover the scroll gutter as well if lockdown keeps the stock log visible.
+    ui.backing=fill(root,'BACKGROUND'); ui.backing:SetColorTexture(.07,.055,.035,1); ui.backing:Hide()
     local list=panel(root,'LEFT',step-3)
     local detail=panel(root,'RIGHT',width-SCROLL_GUTTER,true)
     ui.list,ui.detail = list,detail
+    list.border=focusBorder(list)
+    detail.border=focusBorder(detail,nil,M.map)
     -- The book sits on the outer frame. Stop at the moving map/list divider.
     ui.canvas=CreateFrame('Frame',nil,root)
     ui.canvas:SetPoint('TOPLEFT',M.map,'TOPLEFT')
@@ -278,8 +288,8 @@ function M.NewJournal(log,width,step)
     search:SetScript('OnEnterPressed',function(box) box:ClearFocus() end)
     search:SetScript('OnEscapePressed',function(box) box:SetText(''); box:ClearFocus() end)
     ui.search,ui.searchKey = search,searchKey
-    ui.listClip = clipped(list,9,69,list:GetWidth()-34)
-    ui.listBar=scrollBar(list,-9,69,function(fraction)
+    ui.listClip = clipped(list,9,LIST_TOP,list:GetWidth()-34)
+    ui.listBar=scrollBar(list,-9,LIST_TOP,function(fraction)
         local n=ui.listBar.visible
         M.JournalScrollList(1+math.floor((ui.listBar.total-n)*fraction+.5),n)
     end)
@@ -337,13 +347,37 @@ local function listTitle(row)
     if icon then suffix=suffix..' '..icon end
     return '['..row.level..suffix..']  '..row.title
 end
+function UI:SetCompact(compact)
+    self.backing:SetShown(compact)
+    self.search:SetShown(not compact)
+    self.searchKey:Hide()
+    self.listTop=compact and COMBAT_LIST_TOP or LIST_TOP
+    self.listClip:SetPoint('TOPLEFT',self.list,'TOPLEFT',9,-self.listTop)
+    self.listBar.bar:SetPoint('TOPRIGHT',self.list,'TOPRIGHT',-9,-self.listTop)
+end
+
+-- The two panes share the same rectangle in combat. Do not paint or leave
+-- navigation targets on the inactive page. Keep s.top and s.pos on a swap.
+function UI:Paint(s)
+    self.list:SetShown(not s.compact or not s.inspect)
+    if self.list:IsShown() then self:List(s) end
+    if s.compact and not s.inspect then
+        self:HideItem(); self.focusItem=nil; self.detail:Hide()
+    else self:Details(s) end
+    self:Options(s)
+end
 function UI:List(s)
     local rows = s.rows
     self.list.title:SetText(T('任务日志','Quest log')..'  ·  '..s.count)
-    local n = max(1,math.floor((self.list:GetHeight()-105)/ROW))
-    self.listClip:SetHeight(n*ROW)
+    -- Size the banner after fitting whole rows. Grow it upward into the
+    -- leftover space, keeping the prompts centered without dropping a row.
+    local room=self.list:GetHeight()-self.listTop-BAR_INSET-BAR_GAP
+    local n=max(1,math.floor((room-MIN_BAR_HEIGHT)/ROW))
+    local rowsHeight=n*ROW
+    self.list.hintBar:SetHeight(max(MIN_BAR_HEIGHT,min(MAX_BAR_HEIGHT,room-rowsHeight)))
+    self.listClip:SetHeight(rowsHeight)
     s.top = max(1,min(max(s.top or 1,s.pos-n+1),s.pos,max(1,#rows-n+1)))
-    scrollPosition(self.listBar,n*ROW,s.top-1,n,#rows,1)
+    scrollPosition(self.listBar,rowsHeight,s.top-1,n,#rows,1)
     for i,r in ipairs(rows) do
         local b = self.buttons[i] or rowButton(self,i)
         b:SetPoint('TOPLEFT',self.listClip,'TOPLEFT',0,-(i-s.top)*ROW)
@@ -521,7 +555,32 @@ local function pointerMask(root,pointer)
     alpha:SetDuration(3600); group:SetLooping('REPEAT')
     return group
 end
+-- The first journal may open in combat. Prepare the animation on the
+-- map HUD beforehand, without showing it or changing the cursor's state.
+local preparedMask
+function M.PrepareJournalPointer()
+    if preparedMask or not (M.hud and SmartNavigation and SmartNavigation.Pointer) then return end
+    local ok,mask=pcall(pointerMask,M.hud,SmartNavigation.Pointer)
+    if ok then preparedMask=mask end
+end
+-- Change only the displayed labels, never the native binding definitions.
+local listLabel=T('列表','List')
+local function footerLabels(footer,showList,closeMap)
+    local legend=footer.inputLegend
+    if not (legend and legend.ApplyDefaultPromptPositioning and footer.promptedBindingsActive
+        and M.CanArrange(legend) and M.CanArrange(legend.promptContainerFrame)) then return end
+    for _,binding in ipairs(footer.promptedBindingsActive) do
+        local key,prompt=binding:GetKeyForIndex(1),binding.promptFrame
+        if (key==GAMEPAD_DPAD_LEFT or key==GAMEPAD_FACE_RIGHT) and M.CanArrange(prompt) then
+            local label=key==GAMEPAD_DPAD_LEFT and showList and listLabel
+                or key==GAMEPAD_FACE_RIGHT and closeMap and H.close[1]
+            prompt:SetPromptText(label or binding:GetFooterBindingLabel())
+        end
+    end
+    legend:ApplyDefaultPromptPositioning()
+end
 function UI:Focus(s,dt,pointer)
+    if not self.mask and preparedMask then self.mask=preparedMask end
     if pointer and self.mask==nil then
         local ok,mask=pcall(pointerMask,self.root,pointer)
         self.mask=ok and mask or false
@@ -542,15 +601,29 @@ function UI:Focus(s,dt,pointer)
     local list,detail=target==self.list,target==self.detail
     local listMenu=target and target==self.list.options
     local detailMenu=target and target==self.detail.options
+    -- Blizzard rebuilds the active footer on selection and quest updates,
+    -- even when our focus hasn't moved. A new binding group marks a refresh.
+    local footer=(detail or detailMenu) and not s.compact and M.map:GetActiveFooter() or nil
+    if self.detailFooter and self.detailFooter~=footer then footerLabels(self.detailFooter) end
+    if footer and (footer~=self.detailFooter or footer.bindings~=self.footerBindings or target~=self.target) then
+        footerLabels(footer,true,detail)
+    end
+    self.detailFooter,self.footerBindings=footer,footer and footer.bindings
     fadeBorder(self.canvas.border,target==self.canvas,step)
     fadeBorder(self.list.border,list or target==self.search or listMenu,step)
     fadeBorder(self.detail.border,detail or detailMenu,step)
     if target==self.target and not (s and (s.paint or s.hints)) then return end
     self.target=target
-    self.searchKey:SetShown(list or target==self.search)
-    self.storyBar.hint:SetShown(detail and not M.Locked() and self.storyBar.bar:IsShown())
-    self.listBar.hint:SetShown(list and M.db.stick and not M.Locked() and self.listBar.bar:IsShown())
+    self.searchKey:SetShown((list or target==self.search) and not s.compact)
+    self.storyBar.hint:SetShown(detail and self.storyBar.bar:IsShown())
+    self.listBar.hint:SetShown(list and M.db.stick and self.listBar.bar:IsShown())
     local row=s and s.rows[s.pos]
+    if s and s.compact then
+        local action=row and (row.header and (row.closed and H.expand or H.collapse) or H.openPage)
+        prompts(self.list,list and H.select,list and action)
+        prompts(self.detail,detail and H.back)
+        return
+    end
     if list then
         local action=row and (row.header and (row.closed and H.expand or H.collapse) or (row.focused and H.unfocus or H.focus))
         prompts(self.list,H.select,action,row and H.options)
@@ -561,7 +634,7 @@ function UI:Focus(s,dt,pointer)
         local items=s.page and s.page.items
         local item=items and items[s.reward]
         prompts(self.detail,items and #items>0 and H.rewards,
-            item and item.dress and not M.Locked() and H.try,not M.Locked() and H.options,H.back)
+            item and item.dress and not M.Locked() and H.try,not M.Locked() and H.options,H.close)
     elseif detailMenu then prompts(self.detail,H.select,H.confirm,H.back)
     else prompts(self.detail,list and row and row.id and H.details) end
 end
@@ -644,8 +717,8 @@ function UI:Options(s)
     local height=pad.top+pad.bottom+#menu.actions*line+gap
     local y=DETAIL_BAR_HEIGHT -- independent of the selected list row
     if not menu.detail then
-        y=69+(s.pos-s.top)*ROW
-        if y+ROW+height>panel:GetHeight()-35 then y=y-height else y=y+ROW end
+        y=self.listTop+(s.pos-s.top)*ROW
+        if y+ROW+height>self.listTop+self.listClip:GetHeight() then y=y-height else y=y+ROW end
     end
     f:SetSize(content+pad.left+pad.right,height)
     f:SetPoint('TOPRIGHT',panel,'TOPRIGHT',-13,-y)

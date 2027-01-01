@@ -1,5 +1,5 @@
--- A single three-column shell. Blizzard owns the world map and its focus
--- boundary. MapCat owns everything inside the two journal panes.
+-- One journal, two layouts: side by side normally, one page at a time in
+-- the native quest slot during combat. Blizzard still owns the map canvas.
 local _, M = ...
 local T = M.T
 local min,max,abs = math.min,math.max,math.abs
@@ -27,9 +27,6 @@ local function focusOwner()
     if M.HasCanvasFocus() then return 'map' end
 end
 local function focused() return focusOwner()=='journal' end
-function M.IsJournalRow(b)
-    return state and b and not (b.IsForbidden and b:IsForbidden()) and b.pos and ui.buttons[b.pos]==b
-end
 
 local function selectRow(s,pos,deliberate)
     local r = s.rows[pos]
@@ -44,7 +41,7 @@ local function selectRow(s,pos,deliberate)
     s.paint = true
 end
 local function rebuild(s,now)
-    local query = ui.search:GetText() or ''
+    local query = not s.compact and ui.search:GetText() or ''
     local previous = s.rows[s.pos]
     s.rows,s.count = M.JournalRows(query,M.foldedZones,s.revealed)
     local pos,first,parent
@@ -73,6 +70,7 @@ end
 local function inspect(s,on,manual)
     if manual and s.inspect~=on and s.owner=='journal' then switchSound() end
     s.inspect,s.reward,s.paint = on,0,true
+    if s.compact then s.load=true; ui.offset=0 end
     s.held,s.neutral=nil,true
     ui:HideItem()
 end
@@ -143,7 +141,7 @@ local function activate(s)
 end
 function M.JournalClick(i,button)
     local s = state
-    if not s or not s.rows[i] or not focused() then return end
+    if not s or not s.rows[i] or (s.compact and s.inspect) or not focused() then return end
     if s.options then closeOptions(s); return end
     selectRow(s,i,true)
     if button=='RightButton' then options(s,false) else activate(s) end
@@ -151,7 +149,7 @@ end
 function M.JournalItemClick(i)
     local s = state
     if s and s.options then closeOptions(s); return end
-    if s and s.page and s.page.items[i] and focused() then
+    if s and s.page and s.page.items[i] and (not s.compact or s.inspect) and focused() then
         if not s.inspect then inspect(s,true,true) end
         s.reward,s.paint=i,true
     end
@@ -177,7 +175,7 @@ local function press(s,key)
             M.dirty=true
         end
     elseif s.inspect then
-        if key==LEFT or key==BACK then inspect(s,false,true)
+        if key==LEFT or (s.compact and key==BACK) then inspect(s,false,true)
         elseif key==RIGHT and s.page and s.page.id==s.key then M.TryJournalItem(s.page,s.page.items[s.reward]) end
     elseif key==OK or (key==RIGHT and r and r.id) then activate(s)
     elseif key==BACK and ui.search:GetText()~='' then ui.search:SetText('') end
@@ -186,10 +184,83 @@ local function handles(s,key)
     if not focused() then return false end
     if s.options and (key==LEFT or key==BACK) then return true end
     if ui.search:HasFocus() then return key==BACK or key==SEARCH end
-    if key==BACK and s.external and M.map:IsQuestDetailsFocused() then return false end
-    if key==LEFT or key==BACK then return s.inspect or (key==BACK and ui.search:GetText()~='') end
+    if key==LEFT then return s.inspect end
+    -- B belongs to the native close action even when the list has a filter.
+    if key==BACK then
+        if s.inspect or (s.external and M.map:IsQuestDetailsFocused()) then return false end
+        return ui.search:GetText()~=''
+    end
     -- Right opens quests but must not toggle a header or jump to a reward.
     return key==UP or key==DOWN or key==RIGHT or key==OK or key==MENU or key==FOCUS or key==SEARCH
+end
+-- While locked, we cannot redirect the SmartNavigation cursor or change
+-- keyboard propagation. Prepare clicks on the two quest footers before
+-- combat. Hiding a footer releases its bindings, including a pending Back.
+local combatButtons={LeftButton=OK,RightButton=BACK,Button4=UP,Button5=DOWN}
+local function combatClick(_,button,down)
+    local s,key=state,combatButtons[button]
+    if not (s and s.compact and key) then return end
+    if not down then
+        if s.held==key then s.held=nil end
+        return
+    end
+    if not focused() or ui.search:HasFocus() then return end
+    local ok,err=pcall(press,s,key)
+    if not ok then M.lastError='Journal: '..tostring(err) end
+end
+local combatKeys={}
+function M.RefreshJournalKeys()
+    if not M.map or M.Locked() then return end
+    M.PrepareJournalPointer()
+    for _,name in ipairs({'questLogFooter','questDetailsFooter'}) do
+        local footer=M.map[name]
+        local legend=footer and footer.inputLegend
+        local key=combatKeys[name]
+        if not key and M.db.enabled and M.CanArrange(legend) then
+            key=CreateFrame('Button','MapCatJournal_'..name,legend,
+                'SecureHandlerClickTemplate,SecureHandlerShowHideTemplate,SecureHandlerStateTemplate')
+            key:Hide(); key:EnableMouse(false); key:RegisterForClicks('AnyDown','AnyUp')
+            key:HookScript('OnClick',combatClick)
+            for button,pad in pairs(combatButtons) do key:SetAttribute(button,pad) end
+            key:SetAttribute('mc-tracker',name=='questDetailsFooter')
+            -- The native log still binds X/Y under both MapCat pages. Route
+            -- those keys and the covered search box to an unmapped click.
+            key:SetAttribute('mc-focus',FOCUS)
+            key:SetAttribute('mc-options',MENU)
+            key:SetAttribute('mc-search',SEARCH)
+            key:SetAttribute('_onshow', [[
+                self:SetBindingClick(true,self:GetAttribute('LeftButton'),self:GetName(),'LeftButton')
+                self:SetBindingClick(true,self:GetAttribute('Button4'),self:GetName(),'Button4')
+                self:SetBindingClick(true,self:GetAttribute('Button5'),self:GetName(),'Button5')
+                self:SetBindingClick(true,self:GetAttribute('mc-focus'),self:GetName(),'MiddleButton')
+                self:SetBindingClick(true,self:GetAttribute('mc-options'),self:GetName(),'MiddleButton')
+                if self:GetAttribute('mc-tracker') then
+                    self:SetBindingClick(true,self:GetAttribute('RightButton'),self:GetName(),'RightButton')
+                else
+                    self:SetBindingClick(true,self:GetAttribute('mc-search'),self:GetName(),'MiddleButton')
+                end
+            ]])
+            -- Reserve B for one return after A. Restore the list's close action
+            -- only on release so the same press cannot also close the map.
+            key:SetAttribute('_onclick', [[
+                local back=self:GetAttribute('RightButton')
+                if button=='LeftButton' and down then
+                    self:SetBindingClick(true,back,self:GetName(),'RightButton')
+                elseif button=='RightButton' and not down then
+                    if self:GetAttribute('mc-tracker') then
+                        self:SetBindingClick(true,back,'WorldMapFrameCloseButton','LeftButton')
+                    else self:ClearBinding(back) end
+                end
+            ]])
+            key:SetAttribute('_onhide', [[ self:ClearBindings() ]])
+            key:SetAttribute('_onstate-combat', [[
+                if newstate=='combat' and self:GetAttribute('mc-enabled') then self:Show() else self:Hide() end
+            ]])
+            RegisterStateDriver(key,'combat','[combat] combat; safe')
+            combatKeys[name]=key
+        end
+        if key then key:SetAttribute('mc-enabled',M.db.enabled) end
+    end
 end
 local function rightStick(name)
     return name=='Right' or name=='Camera' or name=='RightStick' or name=='Look'
@@ -225,23 +296,50 @@ local function bindInput()
     end)
     ui.input=f
 end
+-- Our normal detail view keeps the quest log's native B (close map). A
+-- tracker link can activate Blizzard's detail footer instead, where B only
+-- closes the page. Route just that case to the same native close button.
+local function trackerBack(s)
+    if M.Locked() then return end
+    local footer=s and s.owner=='journal' and s.inspect and not s.options
+        and M.map:IsQuestDetailsFocused() and M.map.questDetailsFooter
+    local key=ui.trackerBack
+    if footer and not key then
+        key=CreateFrame('Frame',nil,footer.inputLegend,'SecureHandlerShowHideTemplate,SecureHandlerStateTemplate')
+        key:Hide()
+        key:SetAttribute('mc-key',BACK)
+        key:SetAttribute('_onshow', [[ self:SetBindingClick(true,self:GetAttribute('mc-key'),'WorldMapFrameCloseButton','LeftButton') ]])
+        key:SetAttribute('_onhide', [[ self:ClearBindings() ]])
+        key:SetAttribute('_onstate-combat', [[ if newstate=='combat' then self:Hide() end ]])
+        RegisterStateDriver(key,'combat','[combat] combat; safe')
+        ui.trackerBack=key
+    end
+    if not key then return end
+    -- A native footer refresh can reclaim B while a reward is selected.
+    if key:IsShown() and (not footer or ui.trackerBindings~=footer.bindings) then key:Hide() end
+    if footer and not key:IsShown() then key:Show() end
+    ui.trackerBindings=footer and footer.bindings
+end
 function M.SuspendJournalInput()
-    if ui then ui:Focus() end
+    if ui then trackerBack(); ui:Focus() end
     if ui and ui.input then ui.input:Hide() end
     if state then
         if state.options then closeOptions(state) end
         wipe(state.down)
         state.held,state.axis,state.dir,state.neutral=nil,0,nil,true
         if state.inspect then inspect(state,false) end
+        if ui.search:HasFocus() then ui.search:ClearFocus() end
     end
 end
 local function axis(s)
     local api = C_GamePad
     if not (api and api.GetDeviceMappedState and api.StickIndexToConfigName) then return s.axis end
     local ok, device = pcall(api.GetDeviceMappedState)
-    if not ok or not device or not device.sticks then return s.axis end
+    if not ok or (issecretvalue and issecretvalue(device)) or type(device)~='table' then return s.axis end
+    local sticks=device.sticks
+    if (issecretvalue and issecretvalue(sticks)) or type(sticks)~='table' then return s.axis end
     local y = s.axis
-    for i,stick in ipairs(device.sticks) do
+    for i,stick in ipairs(sticks) do
         local name = api.StickIndexToConfigName(i-1)
         if rightStick(name) and not (issecretvalue and issecretvalue(stick.y)) then
             y=stick.y
@@ -252,13 +350,6 @@ local function axis(s)
 end
 local function tickInput(s,now,dt)
     if s.owner~='journal' or ui.search:HasFocus() then s.dir,s.held=nil,nil; return end
-    if M.Locked() then
-        -- No binding, cursor or propagation writes in combat. Follow the
-        -- game's own focus on our visible buttons instead.
-        local b = SmartNavigation and SmartNavigation:GetCurrentButton()
-        if M.IsJournalRow(b) and b:IsVisible() and s.rows[b.pos] and s.pos~=b.pos then selectRow(s,b.pos,true) end
-        return
-    end
     if s.held then
         if now>=s.repeatAt then M.JournalMove(s.held==UP and -1 or 1);s.repeatAt=now+.13 end
         return
@@ -278,11 +369,15 @@ local function tickInput(s,now,dt)
 end
 
 local function focus(s,dt)
+    trackerBack(s)
     local nav=SmartNavigation
     local owns=s.owner=='journal' and not M.Locked() and nav and nav.activeInfo and nav.activeInfo.frame==M.map
         and not nav.isCursorSuspended and nav.SetTargetButtonForFrame
     local reading=owns and s.inspect and not (s.options or ui.focusItem or ui.search:HasFocus())
-    ui:Focus(s,dt,reading and nav.Pointer)
+    -- The native cursor still follows Blizzard's buttons during combat.
+    -- Mask its artwork only while the map owns focus, never in popups.
+    local mask=reading or (s.compact and s.owner~=nil)
+    ui:Focus(s,dt,mask and nav and nav.Pointer)
     if not owns then return end
     if s.newButtons and nav.RefreshButtonGroups then
         nav:RefreshButtonGroups(M.map)
@@ -313,42 +408,37 @@ local function refreshCursor(map)
         pcall(cursor.RefreshBounds,cursor)
     end
 end
+-- Reclaim only space that we reserved. Combat may allow the spacer to move
+-- but defer the outer width until the game unlocks the window.
+local function restoreBounds(l)
+    if not M.CanArrange(l.spacer) then return end
+    local target,edge,x = corner(l.spacer)
+    if target==l.map and edge=='TOPRIGHT' and near(x,l.x-l.step) then
+        l.spacer:SetPoint('BOTTOMRIGHT',l.map,'TOPRIGHT',l.x,l.y)
+    end
+    if not M.CanArrange(l.map) then return end
+    if near(l.map:GetWidth(),l.width) and not l.map:IsMaximized() then l.map:SetWidth(l.base) end
+    l.width=nil
+    refreshCursor(l.map)
+    return true
+end
 local function restore()
-    if ui then
+    if ui and state then
         M.SuspendJournalInput(); ui:HideItem(); ui.root:Hide()
-        if ui.search:HasFocus() then ui.search:ClearFocus() end
     end
     state, M.columnStatus, M.rowCount = nil,nil,0
     M.HoldPreview()
     local l = layout
     if not l then return end
     if l.hidden and M.CanArrange(l.host) then l.host:Show(); l.hidden=false end
-    if not (M.CanArrange(l.map) and M.CanArrange(l.spacer)) or l.hidden then return end
-    local target,edge,x = corner(l.spacer)
-    if target==l.map and edge=='TOPRIGHT' and near(x,l.x-l.step) then
-        l.spacer:SetPoint('BOTTOMRIGHT',l.map,'TOPRIGHT',l.x,l.y)
-    end
-    if near(l.map:GetWidth(),l.width) and not l.map:IsMaximized() then l.map:SetWidth(l.base) end
-    layout=nil
-    refreshCursor(l.map)
+    if not l.hidden and (not l.expanded or restoreBounds(l)) then layout=nil end
 end
 function M.ReleaseColumns()
     local ok,err=pcall(restore)
     if not ok then M.lastError='Journal: '..tostring(err) end
 end
-local function arrange(map,log,now)
-    local spacer, host = map.TitleCanvasSpacerFrame, log.QuestsFrame
-    local target,edge,x,y = corner(spacer)
-    local step = map.questLogWidth
-    if target~=map or edge~='TOPRIGHT' or not x or not y then return end
-    if not layout then
-        if not host:IsShown() then return end
-        if not near(x,-3-step) or not near(map:GetWidth(),map.minimizedWidth+step) then return end
-        if not (M.CanArrange(spacer) and M.CanArrange(host)) then return end
-        layout={map=map,spacer=spacer,host=host,base=map:GetWidth(),step=step,x=x,y=y}
-    end
-    local l=layout
-    if not (near(x,l.x) or near(x,l.x-l.step)) then return end
+local function expand(l,x,y)
+    local map,spacer,step=l.map,l.spacer,l.step
     local left,right = map:GetLeft(),map:GetRight()
     if not left or not right then return end
     local screen = UIParent:GetWidth()*UIParent:GetEffectiveScale()/map:GetEffectiveScale()
@@ -370,25 +460,55 @@ local function arrange(map,log,now)
         spacer:SetPoint('BOTTOMRIGHT',map,'TOPRIGHT',offset,y); resized=true
     end
     if resized then refreshCursor(map) end
+    l.expanded=true
+    return trim
+end
+local function arrange(map,log,now,compact)
+    local spacer,host=map.TitleCanvasSpacerFrame,log.QuestsFrame
+    local target,edge,x,y=corner(spacer)
+    local step=map.questLogWidth
+    if target~=map or edge~='TOPRIGHT' or not x or not y then return end
+    if not layout then
+        if not host:IsShown() or not near(x,-3-step) or not near(map:GetWidth(),map.minimizedWidth+step) then return end
+        if not compact and not (M.CanArrange(spacer) and M.CanArrange(host)) then return end
+        layout={map=map,spacer=spacer,host=host,base=map:GetWidth(),step=step,x=x,y=y}
+    end
+    local l=layout
+    if not (near(x,l.x) or near(x,l.x-l.step)) then return end
+    local trim=0
+    if compact then
+        if l.expanded and restoreBounds(l) then l.expanded=false end
+    else
+        trim=expand(l,x,y)
+        if not trim then return end
+    end
     if not ui then ui=M.NewJournal(log,log:GetWidth(),step) end
-    if trim~=l.trim then
-        -- Keep the two child panes adjacent even if combat defers restoring
-        -- the outer frame. The hidden detail pane never covers the list.
+    if trim~=l.trim or compact~=l.compact then
+        ui.root:SetWidth(log:GetWidth()+(compact and 0 or step))
         ui.root:SetPoint('TOPRIGHT',log,'TOPRIGHT',trim,0)
         ui.root:SetPoint('BOTTOMRIGHT',log,'BOTTOMRIGHT',trim,0)
-        l.trim=trim
+        if compact~=l.compact then ui:SetCompact(compact) end
+        l.trim,l.compact=trim,compact
     end
     if host:IsShown() then
-        if not M.CanArrange(host) then return end
-        host:Hide(); l.hidden=true
+        if M.CanArrange(host) then host:Hide(); l.hidden=true
+        elseif not compact then return end
     end
     if not state then
         state={rows={},pos=1,top=1,reward=0,nextRead=0,down={},axis=0,last=now,neutral=true}
         ui.search:SetText(''); ui.offset=0; ui.root:Show()
-        state.newButtons = true
+    end
+    if state.compact~=compact then
+        if compact and ui.input and ui.input:IsShown() then M.SuspendJournalInput() end
+        if compact and ui.search:GetText()~='' then ui.search:SetText(''); M.dirty=true end
+        state.held,state.neutral=nil,true
+        state.compact,state.load,state.paint,state.newButtons=compact,true,true,true
+        -- A popup can defer the next paint. Never show the old page underneath.
+        if compact then ui.list:SetShown(not state.inspect); ui.detail:SetShown(state.inspect) end
     end
     l.check=now+.25
-    M.columnStatus=('%.0f | %.0f | %.0f'):format(map.ScrollContainer:GetWidth(),step,state.header and 0 or log:GetWidth())
+    M.columnStatus=compact and T('战斗中两列：地图 | MapCat 任务','Combat: map | MapCat quests')
+        or ('%.0f | %.0f | %.0f'):format(map.ScrollContainer:GetWidth(),step,state.header and 0 or log:GetWidth())
     return true
 end
 
@@ -396,20 +516,19 @@ function M.UpdateColumns(now)
     local map,log=M.map,_G.QuestMapFrame
     if not (log and log==map.QuestLog and log.QuestsFrame and map.TitleCanvasSpacerFrame
             and not map:IsMaximized() and log:IsVisible()) then
-        if layout then M.ReleaseColumns() end
+        if state or M.columnStatus or (layout and not M.Locked()) then M.ReleaseColumns() end
         return
     end
-    if not state or now>=layout.check or layout.host:IsShown() then
-        if not arrange(map,log,now) then
+    local compact=M.Locked()
+    if not state or state.compact~=compact or now>=layout.check or (not compact and layout.host:IsShown()) then
+        if not arrange(map,log,now,compact) then
             if layout then M.ReleaseColumns() end
             M.columnStatus=T('等待地图窗口可调整','Waiting for a resizable map window')
             return
         end
     end
     local s=state
-    if M.Locked() then
-        if ui.input and ui.input:IsShown() then M.SuspendJournalInput() end
-    else
+    if not compact then
         if not ui.input then bindInput() end
         if not ui.input:IsShown() then ui.input:SetPropagateKeyboardInput(true); ui.input:Show() end
     end
@@ -420,11 +539,12 @@ function M.UpdateColumns(now)
         -- Initial open and returning from another window are silent.
         if owner and s.owner then switchSound() end
         s.owner,s.paint,s.neutral=owner,true,true
+        if compact and owner=='map' and s.inspect then inspect(s,false) end
         if not active then s.held=nil; M.HoldPreview(); ui:HideItem() end
     end
     if s.options and (not active or ui.search:HasFocus()) then closeOptions(s) end
     local dt=min(.1,now-s.last);s.last=now
-    if menuOpen() then ui:Focus(); return end -- menu callbacks refer to their precise owner
+    if menuOpen() then trackerBack(); ui:Focus(); return end -- menu callbacks refer to their precise owner
     if s.inspect and ui.search:HasFocus() then inspect(s,false) end
     -- A tracker can request a specific quest before our first frame. Consume
     -- its ID once; our own A/Right never calls QuestMapFrame_ShowQuestDetails.
@@ -441,19 +561,24 @@ function M.UpdateColumns(now)
     end
     if not s.options and (M.dirty or now>=s.nextRead) then rebuild(s,now) end
     tickInput(s,now,dt)
-    if s.load then loadPage(s,now) end
+    if s.load then
+        -- List-only combat frames need just the row ID for the map preview.
+        if compact and not s.inspect then s.page,s.load=nil,false
+        else loadPage(s,now) end
+    end
     if s.paint then
         local header = s.rows[s.pos] and s.rows[s.pos].header or false
         if header~=s.header then
             s.header=header
-            if not M.Locked() then arrange(map,log,now) end
+            if not compact then arrange(map,log,now,false) end
         end
         local before = #ui.buttons+#ui.items
-        ui:List(s); ui:Details(s); ui:Options(s)
+        ui:Paint(s)
         if before~=#ui.buttons+#ui.items or s.options then s.newButtons=true end
     end
     focus(s,dt)
     s.paint,s.hints=false,false
-    if active and not s.options then M.TickQuestPreview(s.page and s.page.id,s.moved,now) end
+    local row=s.rows[s.pos]
+    if active and not s.options then M.TickQuestPreview(row and row.id,s.moved,now) end
     s.moved=false
 end

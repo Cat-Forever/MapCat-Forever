@@ -145,12 +145,17 @@ local function refresh()
     M.hud:Show()
     driver:SetScript('OnUpdate', update)
 end
+local function refreshKeys()
+    M.RefreshCenterKey()
+    local ok,err=pcall(M.RefreshJournalKeys)
+    if not ok then M.lastError='Journal keys: '..tostring(err) end
+end
 local function attach()
     local map = _G.WorldMapFrame
     if M.map or not (M.db and map and map.ScrollContainer) then return end
     M.map = map
     M.MakeHUD(map)
-    M.RefreshCenterKey()
+    refreshKeys()
     local border = map.BorderFrame
     if border and border.SetTitle and border.GetTitleText then
         hooksecurefunc(border, 'SetTitle', function() syncTitle(true) end)
@@ -207,7 +212,7 @@ local function set(key, value)
         return
     end
     M.db[key] = value and true or false
-    if key == 'enabled' then M.ActivateAtlas(); M.RefreshShortcut(); M.RefreshCenterKey() end
+    if key == 'enabled' then M.ActivateAtlas(); M.RefreshShortcut(); refreshKeys() end
     M.HoldPreview(); refresh()
 end
 local function registerMenu()
@@ -234,9 +239,9 @@ local function status()
     if battleground then view = T('原生战场', 'Native battleground') end
     local preview = battleground and M.db.preview and T('暂停', 'Paused') or flag(M.db.preview)
     if not M.map or not M.map:IsVisible() then view = T('未打开', 'Closed') end
-    say('0.5.2  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
+    say('0.5.3  '..flag(M.db.enabled)..T('   手柄界面 ', '   Gamepad UI: ')..flag(padUI())..T('   地图：', '   Map: ')..(view or kind)..
         T('   任务行 ', '   Rows: ')..(M.rowCount or 0)..T(' 项   摇杆逐行 ', '   Stick navigation: ')..flag(M.db.stick)..T('   预览 ', '   Preview: ')..preview..T('   坐标 ', '   Coordinates: ')..flag(M.db.coords))
-    if M.columnStatus then say(T('三列地图：','Map columns: ')..M.columnStatus) end
+    if M.columnStatus then say(T('地图布局：','Map layout: ')..M.columnStatus) end
     if not battleground then
         for _, line in ipairs(M.AtlasStatus(kind, mod)) do say(line) end
     end
@@ -288,8 +293,12 @@ SlashCmdList.MAPCAT = function(text)
         if M.atlas then say('/mapcat fade 0–90 · '..fadeLabel..': '..M.db.moveFadePercent..'%') end
         if M.db.shortcut then say(T('LB + RB + X / L1 + R1 + □ 打开地图（含战斗）', 'LB + RB + X / L1 + R1 + Square: open map (including combat)')) end
         say(T('右摇杆或 ↑↓ 选择任务   ← 地图   → 任务栏   左摇杆移动   地图上右摇杆缩放   R3 定位自己', 'Right stick or Up/Down: quests   Left: map   Right: quests   Left stick: pan   Right stick: zoom   R3: recenter'))
-        say(T('列表 Y：等级排序追踪、取消所有追踪、追踪所有   详情 Y：当前任务选项', 'Y in list: sort tracker by level, untrack all, track all   Y in details: current quest options'))
-        say(T('A 进入详情   ↑↓ 查看奖励   → 试穿   右摇杆滚动正文   B / ← 返回列表', 'A: details   Up/Down: rewards   Right: try on   Right stick: scroll   B / Left: list'))
+        if M.Locked() then
+            say(T('战斗中：A 查看详情   ↑↓ 查看奖励   右摇杆滚动正文   B 返回列表或关闭地图', 'In combat: A: details   Up/Down: rewards   Right stick: scroll   B: back to list or close map'))
+        else
+            say(T('列表 Y：等级排序追踪、取消所有追踪、追踪所有   详情 Y：当前任务选项', 'Y in list: sort tracker by level, untrack all, track all   Y in details: current quest options'))
+            say(T('→ / A 进入详情   ↑↓ 查看奖励   → 试穿   右摇杆滚动正文   ← 返回列表   B 关闭地图', 'Right / A: details   Up/Down: rewards   Right: try on   Right stick: scroll   Left: list   B: close map'))
+        end
         say(T('/mapcat stick 切换摇杆逐行导航 · world 退到全球视图 · diag 查看图层诊断', '/mapcat stick: toggle row navigation · world: zoom out · diag: layer details'))
         say(T('/mapcat on 或 off · preview 切换任务预览 · coords 切换坐标 · status 诊断', '/mapcat on or off · preview: quest previews · coords: coordinates · status: diagnostics'))
         return
@@ -325,16 +334,14 @@ driver:SetScript('OnEvent', function(_, event, name)
     elseif event == 'PLAYER_ENTERING_WORLD' or event == 'ZONE_CHANGED_NEW_AREA' then
         -- The map may stay open across a transfer. Switch canvases without
         -- stopping the journal or changing the saved map/preview settings.
-        if M.atlas then
-            if M.map and M.map:IsShown() then M.ActivateAtlas() end
-            M.RefreshCenterKey()
-        end
+        if M.atlas and M.map and M.map:IsShown() then M.ActivateAtlas() end
+        refreshKeys()
     elseif event == 'INPUT_DEVICE_INTERFACE_TRANSITION' then
-        C_Timer.After(0, function() M.ActivateAtlas(); M.RefreshCenterKey(); refresh() end)
+        C_Timer.After(0, function() M.ActivateAtlas(); refreshKeys(); refresh() end)
     elseif event == 'PLAYER_REGEN_DISABLED' then
-        M.SuspendJournalInput()
+        if live then M.SuspendJournalInput() end
     elseif event == 'PLAYER_REGEN_ENABLED' then
-        C_Timer.After(0, M.RefreshCenterKey)
+        C_Timer.After(0, refreshKeys)
         if not live then M.ReleaseColumns() end
         dirty()
     elseif event == 'QUEST_TURNED_IN' then
