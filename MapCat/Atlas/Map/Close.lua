@@ -552,7 +552,7 @@ end
 local function Cave(layer, id, c)
 	local u0, v0, u1, v1 = CaveRect(c)
 	if not u0 then return false end
-	local frame = CreateFrame("Frame", nil, layer)
+	local frame = S.NewFrame("Frame", layer)
 	frame:SetAllPoints(layer)
 	frame:SetFrameLevel(layer:GetFrameLevel() + 1)
 	local mask = frame:CreateMaskTexture()
@@ -620,7 +620,7 @@ end
 -- a cave from the game's minimap, toned as the minimap is up close
 local function MiniCave(layer, c)
 	if not PerYard(c[1]) then return false end
-	local frame = CreateFrame("Frame", nil, layer)
+	local frame = S.NewFrame("Frame", layer)
 	frame:SetAllPoints(layer)
 	frame:SetFrameLevel(layer:GetFrameLevel() + 1)
 	Pictures(frame, c, "ARTWORK", PAPER[1], PAPER[2], PAPER[3])

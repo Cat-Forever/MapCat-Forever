@@ -264,7 +264,7 @@ function C.SetShown(on)
 	on = on and ns.MapChart and S.chartHost and Place() and true or false
 	if on and not frame then
 		local host = S.chartHost
-		frame = CreateFrame("Frame", nil, host[1])
+		frame = S.NewFrame("Frame", host[1])
 		frame:SetAllPoints(host[1])
 		frame:SetFrameLevel(host[2])
 		frame:SetScale(S.chartScale or 1)

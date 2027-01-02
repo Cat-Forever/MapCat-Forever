@@ -119,11 +119,11 @@ local function Build(set)
 			takenBy[sail[1]] = takenBy[sail[1]] or {}
 			taken = takenBy[sail[1]]
 			local route = { way = way, kind = sail[1], name = sail[2], faction = Faction(sail), levels = {} }
-			route.frame = CreateFrame("Frame", nil, set.frame)
+			route.frame = S.NewFrame("Frame", set.frame)
 			route.frame:SetAllPoints(set.frame)
 			route.frame:SetAlpha(QUIET)
 			for level = 1, LEVELS do
-				local f = CreateFrame("Frame", nil, route.frame)
+				local f = S.NewFrame("Frame", route.frame)
 				f:SetAllPoints(route.frame)
 				route.levels[level] = f
 			end

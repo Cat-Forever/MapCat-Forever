@@ -237,6 +237,9 @@ function M.RefreshJournalKeys()
                 if self:GetAttribute('mc-tracker') then
                     self:SetBindingClick(true,self:GetAttribute('RightButton'),self:GetName(),'RightButton')
                 else
+                    -- Close from the list without running the quest footer's
+                    -- PromptedBinding callback during the combat handoff.
+                    self:SetBindingClick(true,self:GetAttribute('RightButton'),'WorldMapFrameCloseButton','LeftButton')
                     self:SetBindingClick(true,self:GetAttribute('mc-search'),self:GetName(),'MiddleButton')
                 end
             ]])
@@ -247,9 +250,7 @@ function M.RefreshJournalKeys()
                 if button=='LeftButton' and down then
                     self:SetBindingClick(true,back,self:GetName(),'RightButton')
                 elseif button=='RightButton' and not down then
-                    if self:GetAttribute('mc-tracker') then
-                        self:SetBindingClick(true,back,'WorldMapFrameCloseButton','LeftButton')
-                    else self:ClearBinding(back) end
+                    self:SetBindingClick(true,back,'WorldMapFrameCloseButton','LeftButton')
                 end
             ]])
             key:SetAttribute('_onhide', [[ self:ClearBindings() ]])
@@ -260,6 +261,13 @@ function M.RefreshJournalKeys()
             combatKeys[name]=key
         end
         if key then key:SetAttribute('mc-enabled',M.db.enabled) end
+    end
+    -- Load the native templates before combat, while navigation is unrestricted.
+    -- A late-loaded map can still use arrange's lazy path.
+    local log,step=M.map.QuestLog,M.map.questLogWidth
+    if not ui and M.db.enabled and log and log==_G.QuestMapFrame and step
+        and InputUtil and InputUtil.IsGamepadUIEnabled() and log:GetWidth()>0 then
+        ui=M.NewJournal(log,log:GetWidth(),step)
     end
 end
 local function rightStick(name)
@@ -490,6 +498,8 @@ local function arrange(map,log,now,compact)
         if compact~=l.compact then ui:SetCompact(compact) end
         l.trim,l.compact=trim,compact
     end
+    -- Native rows can be above their own background. Only leave the stock
+    -- list behind our combat pane when the client prevents hiding it.
     if host:IsShown() then
         if M.CanArrange(host) then host:Hide(); l.hidden=true
         elseif not compact then return end
@@ -520,7 +530,8 @@ function M.UpdateColumns(now)
         return
     end
     local compact=M.Locked()
-    if not state or state.compact~=compact or now>=layout.check or (not compact and layout.host:IsShown()) then
+    if not state or state.compact~=compact or now>=layout.check
+        or (layout.host:IsShown() and (not compact or M.CanArrange(layout.host))) then
         if not arrange(map,log,now,compact) then
             if layout then M.ReleaseColumns() end
             M.columnStatus=T('等待地图窗口可调整','Waiting for a resizable map window')

@@ -206,7 +206,7 @@ local function ProjectPad(worldMap, canvas, show, u, v)
 	if pad and pad.id ~= id then mod.ClearPadQuestie() end
 	if not id or failed or not (worldMap.pinPools and worldMap.pinPools[PAD_TEMPLATE]) then return end
 	if not holder then
-		holder = CreateFrame("Frame", nil, canvas)
+		holder = S.NewFrame("Frame", canvas)
 		holder:SetAllPoints(canvas)
 		holder:Hide()
 	end

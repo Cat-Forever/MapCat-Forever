@@ -4,6 +4,11 @@
 
 ## 中文
 
+### 0.5.4 · 战斗中开图修复 · 2027-01-02
+
+- 修复使用手柄在战斗中打开地图时可能出现的「插件导致界面行为失效」提示。任务栏会提前加载控件，战斗中新增的地图图层和任务行不再触发原生手柄导航刷新。
+- 修复原生任务列表与 MapCat 任务栏文字重叠的问题。战斗中在详情按 **B** 返回列表，再按 **B** 直接关闭地图。
+
 ### 0.5.3 · 战斗中任务栏修复 · 2027-01-01
 
 - 修复战斗中三列地图的布局和手柄操作问题。战斗中改为**地图｜MapCat 任务栏**两列，任务列表和详情共用右栏。脱战后自动恢复三列，不用重新开图。
@@ -84,6 +89,11 @@
 - 插件安装包与角色存档分离，不随包分发角色数据。
 
 ## English
+
+### 0.5.4 · Opening the map in combat · 2027-01-02
+
+- Fixed an “Interface action failed because of an AddOn” warning that could appear when opening the gamepad map in combat. MapCat prepares the quest pane before combat and avoids triggering native navigation refreshes when adding map layers and quest rows.
+- Fixed overlapping text from the native quest log and the MapCat pane. In combat, press **B** to return from details to the list, then **B** again to close the map directly.
 
 ### 0.5.3 · Combat quest log fixes · 2027-01-01
 

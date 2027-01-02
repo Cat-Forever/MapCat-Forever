@@ -33,6 +33,16 @@ local function label(parent,font,color,align)
     return s
 end
 
+-- SmartNavigation hooks CreateFrame(parent) and refreshes the open panel's
+-- button groups. Attach lazy controls after creation during combat, just as
+-- the atlas does, including when using an external map provider.
+local function newControl(kind,parent,template)
+    if not M.Locked() then return CreateFrame(kind,nil,parent,template) end
+    local control=CreateFrame(kind,nil,nil,template)
+    control:SetParent(parent)
+    return control
+end
+
 -- Native prompts subscribe to the active controller icon set. These are
 -- display-only: do not add another binding group or navigation target.
 local H = {
@@ -59,7 +69,7 @@ local function prompts(panel,...)
         if spec then
             local p = pool[spec]
             if not p then
-                p = CreateFrame('Frame',nil,holder,'InputPromptOneIconWithTextTemplate')
+                p = newControl('Frame',holder,'InputPromptOneIconWithTextTemplate')
                 p:SetPromptInputIconKey(1,spec[2])
                 p:SetPromptFont('GameFontHighlight')
                 p:SetPromptText(spec[1]); p:EnablePrompt()
@@ -153,7 +163,7 @@ local function clipped(parent,x,y,w)
     return f
 end
 local function rowButton(ui,i)
-    local b = CreateFrame('Button',nil,ui.listClip)
+    local b = newControl('Button',ui.listClip)
     b:SetSize(ui.listClip:GetWidth(),ROW-1); b.pos=i
     b.header = fill(b,'BACKGROUND','common-button-list-collapseExpand')
     b.glow = fill(b,'ARTWORK','questlog-quest-glow-yellow')
@@ -213,7 +223,7 @@ end
 -- Same 30px icon, two-unit gap and QuestItemBorder as SmallItemButtonTemplate.
 -- The XP and money plates are Frames: neither becomes a SmartNavigation stop.
 local function rewardCell(parent,width,font,icon)
-    local b=CreateFrame(icon and 'Frame' or 'Button',nil,parent)
+    local b=newControl(icon and 'Frame' or 'Button',parent)
     b:SetSize(width,30)
     b.icon=texture(b,'BACKGROUND'); b.icon:SetPoint('TOPLEFT'); b.icon:SetSize(30,30)
     if icon then b.icon:SetTexture(icon) end
@@ -258,12 +268,10 @@ end
 
 function M.NewJournal(log,width,step)
     local ui = setmetatable({buttons={},items={},target=false},UI)
-    local root = CreateFrame('Frame',nil,log)
-    root:Hide(); root:SetPoint('TOPRIGHT'); root:SetPoint('BOTTOMRIGHT'); root:SetWidth(step+width)
-    -- Bag header buttons can be separate HIGH frames parented to UIParent.
-    -- Raise only our journal, below native context menus and item tooltips.
-    root:SetFrameStrata('DIALOG')
-    root:SetFrameLevel(max(16,log:GetFrameLevel()+1))
+    -- Build the subtree off the live map. Templates such as FrameGlow need
+    -- their real immediate parent during OnLoad, even on a combat-first open.
+    local root = CreateFrame('Frame',nil,UIParent)
+    root:Hide(); root:SetWidth(step+width)
     ui.root,ui.listTop = root,LIST_TOP
     -- Cover the scroll gutter as well if lockdown keeps the stock log visible.
     ui.backing=fill(root,'BACKGROUND'); ui.backing:SetColorTexture(.07,.055,.035,1); ui.backing:Hide()
@@ -311,6 +319,12 @@ function M.NewJournal(log,width,step)
     ui.seal=texture(ui.body,'ARTWORK')
     ui.rewards=makeRewards(detail)
     detail:SetScript('OnMouseWheel',function(_,delta) ui:Scroll(-delta*38) end)
+    root:SetParent(log)
+    -- SetParent can inherit HIGH from QuestMapFrame. Keep the entire pane,
+    -- including its opaque backing, above the native scroll rows and search.
+    root:SetFrameStrata('DIALOG')
+    root:SetFixedFrameStrata(true)
+    root:SetFrameLevel(max(16,log:GetFrameLevel()+1))
     return ui
 end
 

@@ -307,7 +307,7 @@ end
 local function MakePointer(level)
 	-- (on Blizzard's map, not in the view: the view clips its children, so all of it, the cursor too, is
 	-- drawn as one, at its own level, under a dungeon's map in Blizzard's scroll frame, which clips too)
-	pointer = CreateFrame("Frame", nil, map)
+	pointer = S.NewFrame("Frame", map)
 	pointer:SetAllPoints(view)
 	pointer:SetFrameLevel(level)
 	pointer:Hide()
@@ -337,7 +337,7 @@ end
 local place = {}                -- { frame, name, fish, key (what it says now) }
 
 local function MakePlaceLabel(level)
-	local f = CreateFrame("Frame", nil, map)   -- (on Blizzard's map, as the pointer: the view clips)
+	local f = S.NewFrame("Frame", map)   -- (on Blizzard's map, as the pointer: the view clips)
 	f:SetAllPoints(view)
 	f:SetFrameLevel(level)
 	f:Hide()
@@ -409,7 +409,7 @@ end
 -- In a fight the map is OpenMap's own view (OwnView.lua), Blizzard's area under it, see-through: the same
 -- area drawn there, on that view's canvas (area.own), as on this one's
 local function AreaFrame(parent, level)
-	local ok, made = pcall(CreateFrame, "QuestPOIFrame", nil, parent)
+	local ok, made = pcall(S.NewFrame, "QuestPOIFrame", parent)
 	if not ok or not made or not made.DrawBlob then return end
 	-- (Blizzard's look for them: QuestBlobDataProvider's)
 	pcall(made.SetFillTexture, made, "Interface\\WorldMap\\UI-QuestBlob-Inside")
@@ -968,7 +968,7 @@ local function Build()
 	S.RaiseArrow(math.min(9900, base + ARROW_ABOVE))
 	MakePointer(POINTER_LEVEL)
 	MakePlaceLabel(POINTER_LEVEL - 5)   -- (under the cursor, over the art and icons)
-	questieLayer = CreateFrame("Frame", nil, view)
+	questieLayer = S.NewFrame("Frame", view)
 	questieLayer:SetAllPoints(view)
 	questieLayer:SetFrameLevel(base + ART_RANGE + 10)
 	-- what the other files ask of the map, here this view's: a glide (a dock's other end), an icon
@@ -1342,11 +1342,11 @@ local function Setup()
 		if not okF then diag.panel = "friends: " .. tostring(errF) end   -- (/openmap padview says so)
 	end
 
-	view = CreateFrame("Frame", nil, map)
+	view = S.NewFrame("Frame", map)
 	view:SetAllPoints(sc)
 	view:SetClipsChildren(true)
 	view:Hide()
-	canvas = CreateFrame("Frame", nil, view)
+	canvas = S.NewFrame("Frame", view)
 	canvas:SetSize(1, 1)
 	view:SetScript("OnUpdate", OnUpdate)
 	view:SetScript("OnSizeChanged", function() dirty = true end)
